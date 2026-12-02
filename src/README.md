@@ -4,7 +4,7 @@ AmneziaWG 3.1 client integration for UniFi gateways, with native VPN routing pol
 
 **Integration release: 0.4.7** · **Protocol: AmneziaWG 3.1** · Linux ARM64 · IPv4
 
-![Amnezia UniFi panel](https://raw.githubusercontent.com/iskyneon/amnezia-unifi/main/assets/panel.png)
+![Amnezia UniFi panel](https://raw.githubusercontent.com/iskyneon/amnezia-unifi/assets/panel.gif)
 
 ## Compatibility
 
