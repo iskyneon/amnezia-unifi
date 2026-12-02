@@ -12,7 +12,7 @@ CONFIG = json.loads((SOURCE / 'pages.json').read_text(encoding='utf-8'))
 VERIFY = json.loads((SOURCE / 'verification.json').read_text(encoding='utf-8'))
 BASE = CONFIG['base_url']
 PREFIX = urlparse(BASE).path
-REPO = 'https://github.com/DjGreeZ/UniFi-AmneziaWG'
+REPO = 'https://github.com/iskyneon/amnezia-unifi'
 VERSION = CONFIG['version']
 AWG_VERSION = CONFIG['awg_config_version']
 PAGES = CONFIG['pages']
@@ -50,7 +50,7 @@ def render(lang, key, page):
             {'@type': 'ListItem', 'position': 2, 'name': page['label'], 'item': canonical}]})
     tags = ''.join(f'<meta name="{name}" content="{escape(VERIFY.get(key, ""), quote=True)}">\n' for key, name in [('google', 'google-site-verification'), ('yandex', 'yandex-verification')] if VERIFY.get(key))
     alternates = ''.join(f'<link rel="alternate" hreflang="{code}" href="{url(code, key)}">\n' for code in ['ru', 'en'])
-    release = f'{REPO}/releases/tag/v{VERSION}'
+    release = f'{REPO}/tree/main'
     if key == 'home':
         main = f'''<main id="main"><section class="hero wrap">
           <div class="hero-copy"><p class="eyebrow"><span class="status-dot"></span> {'НЕЗАВИСИМЫЙ ПРОЕКТ ДЛЯ UNIFI' if ru else 'INDEPENDENT PROJECT FOR UNIFI'}</p>
@@ -83,7 +83,7 @@ def render(lang, key, page):
 <header class="site-header"><div class="wrap header-inner"><a class="brand" href="{local(lang)}" aria-label="UniFi-AmneziaWG {'главная' if ru else 'home'}"><span class="brand-mark" aria-hidden="true">a<span>↗</span></span><span>UniFi<span class="brand-slash">/</span>AmneziaWG</span></a><nav class="main-nav" aria-label="{'Основная навигация' if ru else 'Main navigation'}">{nav}</nav><div class="header-actions">{language}<a class="github-link" href="{REPO}" aria-label="GitHub repository">GitHub <span aria-hidden="true">↗</span></a></div></div></header>
 <div class="protocol-notice"><div class="wrap"><strong>{'Требуется конфиг' if ru else 'Requires an'} AmneziaWG {AWG_VERSION} { 'в формате .conf.' if ru else '.conf configuration.'}</strong><span>{'Версия интеграции:' if ru else 'Integration version:'} {VERSION}.</span><a href="{local(lang, 'installation')}#config">{'Как получить конфиг' if ru else 'Get a configuration'} →</a></div></div>
 {main}
-<footer class="site-footer wrap"><div><a class="footer-brand" href="{local(lang)}">UniFi / AmneziaWG</a><p>{'Независимая интеграция. Не связана с Ubiquiti.' if ru else 'Independent integration. Not affiliated with Ubiquiti.'}</p><p>Developed by <a href="https://github.com/DjGreeZ">Roman Tselischev · DjGreeZ</a></p></div><nav aria-label="{'Дополнительные ссылки' if ru else 'More links'}"><a href="{release}">{'Релиз' if ru else 'Release'} v{VERSION}</a><a href="{REPO}/issues">{'Сообщить о проблеме' if ru else 'Report an issue'}</a><a href="{local(lang, 'citation')}">{'Как сослаться' if ru else 'How to cite'}</a></nav></footer>
+<footer class="site-footer wrap"><div><a class="footer-brand" href="{local(lang)}">UniFi / AmneziaWG</a><p>{'Независимая интеграция. Не связана с Ubiquiti.' if ru else 'Independent integration. Not affiliated with Ubiquiti.'}</p><p>Maintained fork: <a href="https://github.com/iskyneon/amnezia-unifi">iskyneon</a></p></div><nav aria-label="{'Дополнительные ссылки' if ru else 'More links'}"><a href="{release}">{'Релиз' if ru else 'Release'} v{VERSION}</a><a href="{REPO}/issues">{'Сообщить о проблеме' if ru else 'Report an issue'}</a><a href="{local(lang, 'citation')}">{'Как сослаться' if ru else 'How to cite'}</a></nav></footer>
 </body></html>'''
 
 def main():
