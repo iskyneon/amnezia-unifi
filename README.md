@@ -69,4 +69,4 @@ sh /data/awg-native/uninstall.sh --purge
 
 После удаления обновите страницу.
 
-Код, исходники движков и лицензии — в архиве `AmneziaWG-UniFi-v0.3.5-source.tar.gz` на [странице релиза](https://github.com/iskyneon/amnezia-unifi/tree/main).
+Код, исходники движков и лицензии — в архиве `amnezia-unifi-v0.3.5-source.tar.gz` на [странице релиза](https://github.com/iskyneon/amnezia-unifi/releases/tag/v0.3.5).

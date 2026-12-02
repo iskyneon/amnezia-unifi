@@ -23,12 +23,12 @@ def render(name):
             .replace('@@VERSION@@', VERSION)
             .replace('@@PAYLOAD_SHA256@@', hashlib.sha256(payload).hexdigest()))
 
-installer = out / f'AmneziaWG-UniFi-v{VERSION}.run'
+installer = out / f'amnezia-unifi-v{VERSION}.run'
 installer.write_bytes(render('loader.sh.in').encode() + payload)
 installer.chmod(0o755)
-(out / f'AmneziaWG-UniFi-v{VERSION}.sha256').write_text(
+(out / f'amnezia-unifi-v{VERSION}.sha256').write_text(
     hashlib.sha256(installer.read_bytes()).hexdigest() + '  ' + installer.name + '\n')
-(out / f'AmneziaWG-UniFi-v{VERSION}-source.tar.gz').write_bytes(payload)
+(out / f'amnezia-unifi-v{VERSION}-source.tar.gz').write_bytes(payload)
 (out / 'install.sh').write_text(render('bootstrap.sh.in'))
 (out / 'install.sh').chmod(0o755)
 print('Built', installer.name, installer.stat().st_size, 'bytes')

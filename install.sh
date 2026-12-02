@@ -90,13 +90,13 @@ ui_note() {
 }
 
 ui_init install 0.3.5
-BASE=https://raw.githubusercontent.com/iskyneon/amnezia-unifi/main
-FILE=AmneziaWG-UniFi-v0.3.5.run
+BASE=https://github.com/iskyneon/amnezia-unifi/releases/download/v0.3.5
+FILE=amnezia-unifi-v0.3.5.run
 AWG_UI_TEMP=$(mktemp -d /tmp/awg-download.XXXXXX)
 cd "$AWG_UI_TEMP"
 download_package() {
  curl -fsSL --connect-timeout 15 --max-time 300 "$BASE/$FILE" -o "$FILE"
- curl -fsSL --connect-timeout 15 --max-time 60 "$BASE/AmneziaWG-UniFi-v0.3.5.sha256" -o checksums
+ curl -fsSL --connect-timeout 15 --max-time 60 "$BASE/amnezia-unifi-v0.3.5.sha256" -o checksums
  sha256sum -c checksums
 }
 ui_run 'Загрузка пакета' download_package
