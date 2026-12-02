@@ -28,7 +28,7 @@ ui_init() {
     trap 'exit 129' HUP
     if [ "${AWG_CONSOLE_BANNER:-0}" != 1 ]; then
         printf '\n  %s%sAmneziaWG Client для UniFi · v%s%s\n' "$AWG_UI_BOLD" "$AWG_UI_BLUE" "$2" "$AWG_UI_RESET" >&3
-        printf '  %sDeveloped by Roman Tselischev / https://vk.com/greez%s\n\n' "$AWG_UI_DIM" "$AWG_UI_RESET" >&3
+        printf '  %sDistribution: iskyneon/amnezia-unifi%s\n\n' "$AWG_UI_DIM" "$AWG_UI_RESET" >&3
         AWG_CONSOLE_BANNER=1
         export AWG_CONSOLE_BANNER
     fi
@@ -90,7 +90,7 @@ ui_note() {
 }
 
 ui_init install 0.3.5
-BASE=https://raw.githubusercontent.com/DjGreeZ/UniFi-AmneziaWG/v0.3.5
+BASE=https://raw.githubusercontent.com/iskyneon/amnezia-unifi/main
 FILE=AmneziaWG-UniFi-v0.3.5.run
 AWG_UI_TEMP=$(mktemp -d /tmp/awg-download.XXXXXX)
 cd "$AWG_UI_TEMP"
