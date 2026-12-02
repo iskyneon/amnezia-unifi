@@ -121,7 +121,7 @@ class ValidationTests(unittest.TestCase):
              patch.object(client, 'networks', return_value=[{**ordinary, '_id': 'real', 'wireguard_client_configuration_filename': 'amneziawg-1.conf'}]), \
              patch.object(client, 'policies', return_value=[{'network_id': 'real'}]), \
              patch.object(client, 'request') as request:
-            with self.assertRaisesRegex(ValueError, 'политики'):
+            with self.assertRaisesRegex(ValueError, 'policies'):
                 client.delete('1')
             request.assert_not_called()
 

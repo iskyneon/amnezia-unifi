@@ -48,10 +48,10 @@ class SelectionTests(unittest.TestCase):
     def test_patched_assets_need_valid_original_backup(self):
         self.install_stock();self.write('new-form.js',b'new-form-patched')
         manifest=select_manifest(self.catalog,self.fs)
-        with self.assertRaisesRegex(ValueError,'отсутствует'):validate_backups(manifest,self.root,self.fs)
+        with self.assertRaisesRegex(ValueError,'missing'):validate_backups(manifest,self.root,self.fs)
         backup=self.root/'backup';backup.mkdir(parents=True)
         (backup/'frontend.js').write_bytes(b'old-form')
-        with self.assertRaisesRegex(ValueError,'не соответствует'):validate_backups(manifest,self.root,self.fs)
+        with self.assertRaisesRegex(ValueError,'does not match'):validate_backups(manifest,self.root,self.fs)
         (backup/'frontend.js').write_bytes(b'new-form')
         validate_backups(manifest,self.root,self.fs)
     def test_routes_follow_selected_assets(self):
@@ -110,11 +110,11 @@ class PortalTemplateTests(unittest.TestCase):
         self.write('index.html', patch_portal(original))
         after = select_manifest(self.catalog, self.fs)
         self.assertEqual(before, after)
-        with self.assertRaisesRegex(ValueError, 'отсутствует'):
+        with self.assertRaisesRegex(ValueError, 'missing'):
             validate_backups(after, self.root, self.fs)
         backup = self.root / 'backup'; backup.mkdir(parents=True)
         (backup / 'portal-index.html').write_bytes(self.portal('UDM'))
-        with self.assertRaisesRegex(ValueError, 'не соответствует'):
+        with self.assertRaisesRegex(ValueError, 'does not match'):
             validate_backups(after, self.root, self.fs)
         (backup / 'portal-index.html').write_bytes(original)
         validate_backups(after, self.root, self.fs)
