@@ -1,7 +1,5 @@
 # AmneziaWG для UniFi
 
-Форк `iskyneon/amnezia-unifi`. Поддержка и упаковка: iskyneon. Исходный проект: [UniFi-AmneziaWG](https://github.com/DjGreeZ/UniFi-AmneziaWG).
-
 > **Добавлена поддержка UniFi OS 6.0.17 / UniFi Network 11.0.99.**
 
 [Сайт проекта](https://iskyneon.github.io/amnezia-unifi/) · [Как установить AmneziaWG на UniFi](https://iskyneon.github.io/amnezia-unifi/installation/) · [Как работает](https://iskyneon.github.io/amnezia-unifi/architecture/) · [English setup guide](https://iskyneon.github.io/amnezia-unifi/en/installation/)
@@ -10,9 +8,6 @@ AmneziaWG в штатном интерфейсе UDR7/UDM/UDM Pro/UDM SE итд.
 
 > **Требуется конфигурация AmneziaWG 3.1 в нативном формате `.conf`.** Версия интеграции UniFi-AmneziaWG — **0.3.5**; это отдельный номер версии. При подготовке конфига проверьте, что сервер и экспортируемый клиентский конфиг используют AWG 3.1.
 
-<img width="1672" height="941" alt="AmneziaWG на UniFi — до 4 подключений, резервный сервер и политики UniFi; требуется конфиг AWG 3.1" src="docs/assets/banner.png" />
-
-[Исходный скриншот панели](docs/assets/panel.png)
 
 При добавлении AWG-конфига автоматически создаётся локальный WireGuard-профиль в UniFi. Выбирайте его в обычных политиках маршрутизации. При переходе на резерв политики менять не нужно.
 
@@ -27,6 +22,7 @@ AmneziaWG в штатном интерфейсе UDR7/UDM/UDM Pro/UDM SE итд.
 | **UDM Pro** | **5.1.34+** | **10.6.109+** |
 | **UDM** | **6.0.17** | **11.0.99** |
 | **UDM Pro Max** | **6.0.17** | **11.0.99** |
+| **UCG Ultra** | **5.1.33** | **10.6.101** |
 
 Минимум: ARM64, UniFi OS **5.1.33** и Network **10.6.101**. Верхнего ограничения по версии нет: установщик выбирает способ интеграции для Network 10 или 11 и проверяет структуру файлов интерфейса. Более новые версии допускаются, но их совместимость не гарантируется.
 
