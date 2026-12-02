@@ -1,6 +1,6 @@
 {
   "base_url": "https://iskyneon.github.io/amnezia-unifi/",
-  "version": "0.3.6",
+  "version": "0.3.7",
   "awg_config_version": "3.1",
   "updated": "2026-12-02",
   "pages": {
@@ -18,7 +18,7 @@
         "title": "How to install Amnezia on UniFi — AmneziaWG setup guide",
         "heading": "Install AmneziaWG\non your UniFi gateway.",
         "description": "Install and configure AmneziaWG 3.1 on UniFi UDR7, UDM and UDM Pro: export a .conf from AmneziaVPN, install over SSH, assign VPN policies and set up failover.",
-        "lead": "Set up Amnezia on UniFi using the AmneziaWG 3.1 protocol: from a configuration file to VPN routing for selected devices. Instructions for integration version 0.3.6.",
+        "lead": "Set up Amnezia on UniFi using the AmneziaWG 3.1 protocol: from a configuration file to VPN routing for selected devices. Instructions for integration version 0.3.7.",
         "label": "Installation"
       }
     },
@@ -26,8 +26,8 @@
       "en": {
         "title": "How amnezia-unifi works — WireGuard, routing and failover",
         "heading": "Familiar policies.\nA different VPN transport.",
-        "description": "amnezia-unifi 0.3.6 architecture: a local WireGuard adapter, the awgm network namespace, AmneziaWG engine, failover and recovery.",
-        "lead": "A source-based explanation of version 0.3.6: how traffic reaches AmneziaWG through a native UniFi VPN profile.",
+        "description": "amnezia-unifi 0.3.7 architecture: a local WireGuard adapter, the awgm network namespace, AmneziaWG engine, failover and recovery.",
+        "lead": "A source-based explanation of version 0.3.7: how traffic reaches AmneziaWG through a native UniFi VPN profile.",
         "label": "Architecture"
       }
     },
@@ -44,7 +44,7 @@
       "en": {
         "title": "amnezia-unifi — author, source code and citation",
         "heading": "Reference the project.",
-        "description": "amnezia-unifi by Roman Tselischev (DjGreeZ): version 0.3.6, release date, source code and permanent citation links.",
+        "description": "amnezia-unifi by Roman Tselischev (DjGreeZ): version 0.3.7, release date, source code and permanent citation links.",
         "lead": "Version information and permanent links for articles, tutorials and technical reviews.",
         "label": "About & citation"
       }

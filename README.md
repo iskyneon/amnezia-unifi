@@ -1,62 +1,79 @@
-# amnezia-unifi
+# Amnezia UniFi
 
-AmneziaWG 3.1 integration with the native UniFi VPN interface. Create up to four connections, assign UniFi routing policies, configure failover and view traffic statistics, availability history and events.
+AmneziaWG 3.1 client integration for UniFi gateways, with native VPN routing policies, up to four connections, failover, traffic statistics, availability history and recovery.
 
-A native local WireGuard profile is automatically created when an AWG configuration is imported. Select this profile in UniFi routing policies. Failover does not require changing policies.
+**Integration release: 0.3.7** · **Protocol: AmneziaWG 3.1** · Linux ARM64 · IPv4
 
-This independent experimental integration is not affiliated with Ubiquiti. Installation modifies UniFi files. Back up your gateway and retain root SSH access.
+[Documentation](https://iskyneon.github.io/amnezia-unifi/) · [Installation](https://iskyneon.github.io/amnezia-unifi/installation/) · [Architecture](https://iskyneon.github.io/amnezia-unifi/architecture/) · [Releases](https://github.com/iskyneon/amnezia-unifi/releases) · [Issues](https://github.com/iskyneon/amnezia-unifi/issues)
+
+![Amnezia UniFi panel](site/assets/panel.png)
 
 ## Compatibility
 
-| Device | UniFi OS | UniFi Network |
+| Gateway | UniFi OS | Network |
 | --- | --- | --- |
-| UDR7 | 5.1.34+ | 10.6.109+ |
-| UDM | 5.1.33+ | 10.6.101+ |
-| UDM Pro | 5.1.34+ | 10.6.109+ |
-| UDM / UDM Pro Max | 6.0.17 | 11.0.99 |
-| UCG Ultra | 5.1.33 | 10.6.101 |
+| UDR7 | 5.1.34 | 10.6.109 |
+| UDM | 5.1.33 | 10.6.101 |
+| UDM Pro | 5.1.34 / 6.0.17 | 10.6.109 / 11.0.99 |
+| UDM Pro Max | 6.0.17 | 11.0.99 |
+| UCG Ultra | 5.1.33 | 10.6.101 (installation tested; cloud menu unavailable) |
 
-Minimum: ARM64, UniFi OS 5.1.33 and Network 10.6.101. Network 10 and 11 interface structures are checked during installation. Newer versions are not guaranteed compatible. Automatic OS and Network updates have not been tested; disable them before installation.
+These are reference combinations, not a guarantee of compatibility for every build. The installer checks the actual Network and OS interface assets. Use the local gateway IP, not unifi.ui.com. Back up the gateway, retain root SSH access and avoid unattended OS/Network upgrades until verified. This is an independent experimental integration, not an official Ubiquiti product.
 
-## Installation
+## Install or upgrade
 
-Run as root over SSH on the gateway:
+Run as root over SSH:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/iskyneon/amnezia-unifi/main/install.sh -o /tmp/awg-install.sh && sh /tmp/awg-install.sh
+curl -fsSL https://raw.githubusercontent.com/iskyneon/amnezia-unifi/main/install.sh -o /tmp/awg-install.sh
+sh /tmp/awg-install.sh
 ```
 
-Engines, panel and recovery services are installed in `/data/awg-native`. Original interface files are backed up. No on-device compilation is required.
+The downloader selects the version-specific release installer and verifies its SHA-256 checksum. No compiler is required on the gateway. Installed files are under /data/awg-native; original UI assets are backed up. Upgrade from 0.3.x by repeating installation; existing connection settings and keys are retained. For 0.2.x, export configurations, remove associated policies and profiles, uninstall the old integration with --purge, then reinstall.
 
-To upgrade from 0.3.x, repeat installation; connections, keys and settings are retained. For 0.2.x, save original configurations, remove the old integration using `uninstall.sh --purge` and remove associated UniFi profiles and policies before reinstalling.
+## Configure
 
-## Usage
+1. Export a native AWG 3.1 .conf from your server or provider.
+2. Open the local UniFi Network interface: Settings → VPN → AmneziaWG Client.
+3. Add a connection and import its configuration.
+4. Assign the automatically created native WireGuard profile to UniFi routing policies and enable Kill Switch.
+5. Optionally add a separate connection with its own key and select it as backup.
 
-1. Open UniFi using the gateway's local IP. The custom menu is not displayed through unifi.ui.com.
-2. Open **Settings → VPN → AmneziaWG Client**, select **Add connection** and upload an AWG 3.1 configuration.
-3. Select the new VPN profile in UniFi routing policies and enable Kill Switch.
-4. Optionally add a second connection and select it as the primary connection's backup.
+Failover retains the native routing profile. Connectivity checks require 1.1.1.1 in AllowedIPs. Configure client DNS in UniFi; the imported file does not configure LAN DNS. IPv6 tunneling is not supported. The four active-client limit includes other UniFi VPN clients.
 
-The settings gear provides optional remote panel access with a separate password and an IP/subnet allowlist. It is disabled by default and uses a self-signed HTTPS certificate. A reachable address and port are required.
+## Architecture and recovery
 
-Configure client DNS in UniFi. The AWG file does not configure LAN DNS. Connectivity checks require 1.1.1.1 in AllowedIPs. IPv6 tunneling is unsupported.
+The native WireGuard profile connects to a local adapter; the AWG userspace engine runs in an isolated network namespace. The integration manages the engine, routing, panel, statistics and failover. Recovery services restore supported integration assets after disruption. Remote panel access is optional and disabled by default; it uses separate authentication, an IP/subnet allowlist and self-signed HTTPS. A reachable address and port are required.
 
-## Uninstallation
+If the menu is missing, use the local console address, refresh browser assets and check compatibility before reinstalling. Useful diagnostics:
 
-Remove or reassign associated UniFi policies and VPN profiles first. Run as root:
+```sh
+systemctl status awg-native-panel.service awg-native-recover.timer
+journalctl -u awg-native-panel.service -u awg-native-recover.service -n 100 --no-pager
+/data/awg-native/bin/awg --version
+/data/awg-native/bin/amneziawg-go --version
+```
+
+Redact private keys and credentials before reporting issues.
+
+## Uninstall
+
+Remove or reassign associated routing policies and VPN profiles first.
 
 ```sh
 sh /data/awg-native/uninstall.sh
 ```
 
-Configurations and keys are retained. To remove them too:
+To remove retained configurations and keys as well, use `sh /data/awg-native/uninstall.sh --purge`. Refresh the UniFi page afterward.
 
-```sh
-sh /data/awg-native/uninstall.sh --purge
-```
+## Engine builds and releases
 
-Refresh the UniFi page afterward.
+GitHub Actions builds amneziawg-go from the current upstream default branch and awg from the latest published stable amneziawg-tools release, on a native ARM64 runner. The workflow records exact Git revisions, toolchain versions and SHA-256 hashes in src/bin/versions.json; matching source archives are stored in src/source. Both binaries are statically linked and tested before publishing. Upstream changes do not silently replace an existing release: dispatch the release workflow for a new integration version. Check the Actions log and release manifest for actual build results.
 
-## Build
+Upstream: [amneziawg-go](https://github.com/amnezia-vpn/amneziawg-go) · [amneziawg-tools](https://github.com/amnezia-vpn/amneziawg-tools).
 
-Run `python3 src/build.py` from the repository root. Packages are written to `src/dist/`. Source code and bundled engine licenses are under `src/`. Release archives are available in GitHub Releases.
+To package the committed binaries locally: `python3 src/build.py`. Output is in src/dist. CI also runs Python unit tests, JavaScript and shell syntax checks, isolated Linux dataplane tests, documentation generation and installer extraction/checksum verification. Linux CI is not a substitute for testing on physical UniFi gateways.
+
+## Attribution and licensing
+
+Original integration: Roman Tselischev (DjGreeZ). Maintained fork: iskyneon. See the [citation page](https://iskyneon.github.io/amnezia-unifi/citation/) and the upstream source archives for component-specific licenses. Source availability alone does not establish a single license for the entire integration.
