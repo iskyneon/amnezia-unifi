@@ -3,7 +3,7 @@ set -eu
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=/data/awg-native
 . "$HERE/console.sh"
-ui_init install 0.4.1
+ui_init install 0.4.2
 
 check_install() {
 [ "$(id -u)" = 0 ] || { echo "Run the installer as root over SSH on the gateway."; exit 1; }

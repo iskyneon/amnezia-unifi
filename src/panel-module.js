@@ -80,14 +80,12 @@ function pbrSite(path,hash){
   if(!match||match[1]==='network'||match[1]==='proxy')throw Error('Cannot identify the active UniFi site. Open the local site VPN settings.');
   return match[1];
 }
-function pbrId(id){return typeof id==='string'&&/^[a-f0-9]{24}$/i.test(id)}
+function pbrId(id){return typeof id==='string'&&id.length>0&&id.length<=128&&/^[A-Za-z0-9_-]+$/.test(id)}
+function pbrRouteId(route){return pbrId(route?._id)}
 function pbrUnwrap(value){
   const list=Array.isArray(value)?value:Array.isArray(value?.data)?value.data:Array.isArray(value?.data?.data)?value.data.data:null;
   if(!list)throw Error('Unrecognized traffic route response (keys: '+(value&&typeof value==='object'?Object.keys(value).join(', '):typeof value)+')');
-  if(list.some(r=>!pbrId(r?._id))||new Set(list.map(r=>r._id)).size!==list.length){
-    const sample=list.find(r=>!pbrId(r?._id))||list[0];
-    throw Error('Unsupported traffic route identifiers (fields: '+Object.keys(sample||{}).join(', ')+')');
-  }
+  if(list.some(r=>!r||typeof r!=='object'||Array.isArray(r)))throw Error('Invalid traffic route object');
   return list;
 }
 function pbrPlan(route,operation,target){
@@ -106,13 +104,16 @@ function pbrPlan(route,operation,target){
 async function pbrRun({entries,read,write,persist,rollback=false}){
   for(const entry of entries){
     const from=rollback?entry.after:entry.before,to=rollback?entry.before:entry.after;
-    const current=(await read()).find(r=>r._id===from._id);
+    const matches=(await read()).filter(r=>r._id===from._id);
+    if(matches.length!==1||!pbrRouteId(from)||from._id!==to._id){entry.status='conflict';persist();throw Error('Policy identifier missing or ambiguous')}
+    const current=matches[0];
     if(pbrEqual(current,to)){entry.status=rollback?'restored':'already applied';persist();continue}
     if(!pbrEqual(current,from)){entry.status='conflict';persist();throw Error('Policy changed outside this batch: '+from._id)}
     entry.status='pending';persist();
     try{
       await write(to);
-      const verified=(await read()).find(r=>r._id===to._id);
+      const verifiedMatches=(await read()).filter(r=>r._id===to._id);
+      const verified=verifiedMatches.length===1?verifiedMatches[0]:null;
       if(!pbrEqual(verified,to))throw Error('Read-back differs from requested policy');
       entry.status=rollback?'restored':'applied';persist();
     }catch(error){entry.status='unverified';persist();throw error}
@@ -144,17 +145,21 @@ function Policies({native,rows,onBusy,onRefresh,locked}){
   const allNetworks=[...networks,...(native||[])];
   const networkName=id=>allNetworks.find(n=>n._id===id)?.name||id||'Default / unknown';
   const destinations=[...new Map(allNetworks.map(n=>[n._id,n])).values()].filter(n=>pbrId(n._id)&&n.enabled===true&&(n.purpose==='vpn-client'||rows.some(r=>r.network?._id===n._id)));
+  const writable=r=>pbrRouteId(r)&&routes.filter(x=>x._id===r._id).length===1;
+  const selectable=routes.filter(writable);
   const visible=routes.filter(r=>(!source||r.network_id===source)&&[r.description,r.name,networkName(r.network_id)].join(' ').toLowerCase().includes(search.toLowerCase()));
   const disabled=loading||busy||locked||!ready||!!preview;
   const toggle=(id,checked)=>setSelected(old=>checked?[...new Set([...old,id])]:old.filter(x=>x!==id));
-  const selectVisible=()=>setSelected(old=>visible.every(r=>old.includes(r._id))?old.filter(id=>!visible.some(r=>r._id===id)):[...new Set([...old,...visible.map(r=>r._id)])]);
+  const visibleWritable=visible.filter(writable);
+  const selectVisible=()=>setSelected(old=>visibleWritable.every(r=>old.includes(r._id))?old.filter(id=>!visibleWritable.some(r=>r._id===id)):[...new Set([...old,...visibleWritable.map(r=>r._id)])]);
   const persist=j=>{localStorage.setItem(key,JSON.stringify(j));setJournal({...j,entries:j.entries.map(e=>({...e}))})};
   function prepare(){
     setMessage('');
     try{
       if(operation==='assign'&&!destinations.some(n=>n._id===target))throw Error('Select an enabled VPN profile');
       if(journal)throw Error('Restore or explicitly discard the previous rollback journal first');
-      const entries=routes.filter(r=>selected.includes(r._id)).map(before=>({before,after:pbrPlan(before,operation,target),status:'not attempted'})).filter(e=>!pbrEqual(e.before,e.after));
+      if(selected.some(id=>!selectable.some(r=>r._id===id)))throw Error('Selection contains an unsupported or duplicate identifier');
+      const entries=selectable.filter(r=>selected.includes(r._id)).map(before=>({before,after:pbrPlan(before,operation,target),status:'not attempted'})).filter(e=>!pbrEqual(e.before,e.after));
       if(!entries.length)throw Error('No changes are required');
       setPreview({site,operation,entries});
     }catch(e){setMessage(e.message)}
@@ -187,10 +192,10 @@ function Policies({native,rows,onBusy,onRefresh,locked}){
       h('label',null,h('span',{className:'awg-label'},'Current interface'),h('select',{value:source,disabled,onChange:e=>setSource(e.target.value)},opts([...new Set(routes.map(r=>r.network_id).filter(Boolean))].map(id=>h('option',{key:id,value:id},networkName(id))),'All interfaces'))),
       btn(loading?'Refreshing…':'Refresh',refresh,loading||busy||locked||!!preview)),
     message&&h('p',{className:'awg-notice',role:'status'},message),
-    h('div',{className:'awg-pbr-scroll'},h('table',null,h('thead',null,h('tr',null,h('th',null,h('input',{type:'checkbox','aria-label':'Select visible policies',checked:visible.length>0&&visible.every(r=>selected.includes(r._id)),disabled:disabled||!visible.length,onChange:selectVisible})),['Policy','Interface','Status','Kill Switch'].map(label=>h('th',{key:label},label)))),
-      h('tbody',null,visible.map(r=>h('tr',{key:r._id},h('td',null,h('input',{type:'checkbox','aria-label':'Select '+(r.description||r._id),checked:selected.includes(r._id),disabled,onChange:e=>toggle(r._id,e.target.checked)})),h('td',null,r.description||r.name||r._id),h('td',null,networkName(r.network_id)),h('td',null,r.enabled?'Enabled':'Disabled'),h('td',null,r.kill_switch_enabled?'On':'Off')))))),
+    h('div',{className:'awg-pbr-scroll'},h('table',null,h('thead',null,h('tr',null,h('th',null,h('input',{type:'checkbox','aria-label':'Select visible policies',checked:visibleWritable.length>0&&visibleWritable.every(r=>selected.includes(r._id)),disabled:disabled||!visibleWritable.length,onChange:selectVisible})),['Policy','Interface','Status','Kill Switch'].map(label=>h('th',{key:label},label)))),
+      h('tbody',null,visible.map((r,index)=>h('tr',{key:writable(r)?r._id:'readonly-'+index},h('td',null,h('input',{type:'checkbox','aria-label':'Select '+(r.description||r._id),checked:writable(r)&&selected.includes(r._id),disabled:disabled||!writable(r),title:writable(r)?'':'Read-only: unsupported or duplicate policy identifier',onChange:e=>toggle(r._id,e.target.checked)})),h('td',null,r.description||r.name||r._id||'Unnamed policy',!writable(r)&&h('span',{className:'awg-small'},' · Read-only')),h('td',null,networkName(r.network_id)),h('td',null,r.enabled?'Enabled':'Disabled'),h('td',null,r.kill_switch_enabled?'On':'Off')))))),
     !visible.length&&h('p',{className:'awg-muted'},ready?'No matching policies':'Policies unavailable or loading'),
-    h('p',{className:'awg-small'},selected.length+' selected · selection includes hidden filtered rows'),
+    h('p',{className:'awg-small'},selected.length+' selected · '+(routes.length-selectable.length)+' read-only · selection includes hidden filtered rows'),
     h('div',{className:'awg-pbr-tools',style:{marginTop:12}},
       h('label',null,h('span',{className:'awg-label'},'Action'),h('select',{value:operation,disabled,onChange:e=>setOperation(e.target.value)},[['assign','Reassign VPN'],['enable','Enable'],['disable','Disable'],['kill-on','Enable Kill Switch'],['kill-off','Disable Kill Switch']].map(([v,l])=>h('option',{key:v,value:v},l)))),
       operation==='assign'&&h('label',null,h('span',{className:'awg-label'},'Destination VPN'),h('select',{value:target,disabled,onChange:e=>setTarget(e.target.value)},opts(destinations.map(n=>h('option',{key:n._id,value:n._id},n.name+(rows.some(r=>r.network?._id===n._id)?' (AmneziaWG)':''))),'Select VPN'))),
