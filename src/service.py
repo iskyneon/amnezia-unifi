@@ -15,6 +15,7 @@ import subprocess
 import threading
 import time
 from http.server import BaseHTTPRequestHandler
+from urllib.parse import urlsplit
 from config_parser import parse
 from compatibility import valid_network_id
 
@@ -23,6 +24,19 @@ NS = 'awgm'
 GO = str(ROOT / 'bin/amneziawg-go')
 AWG = str(ROOT / 'bin/awg')
 MAX_CONNECTIONS = 4
+DEFAULT_HEALTH_URL = 'https://1.1.1.1/cdn-cgi/trace'
+
+def validate_health_url(value):
+    if not isinstance(value, str) or not 1 <= len(value) <= 1024 or any(ord(x) <= 32 or ord(x) == 127 for x in value):
+        raise ValueError('Enter a valid HTTPS URL')
+    try:
+        u = urlsplit(value)
+        if u.scheme != 'https' or not u.hostname or u.username or u.password or u.fragment or u.port not in (None, 443):
+            raise ValueError()
+    except ValueError:
+        raise ValueError('Use an HTTPS URL without credentials, fragment or custom port')
+    return value
+
 STOP = threading.Event()
 WAKE = threading.Event()
 MUTATION = threading.RLock()
@@ -209,9 +223,20 @@ class Connection:
 
     def probe(self):
         output = ns('curl', '-4', '--interface', self.out, '--connect-timeout', '4', '--max-time', '7', '--fail', '--silent',
-                    '--write-out', '\nawg_time=%{time_starttransfer}', 'https://1.1.1.1/cdn-cgi/trace', timeout=9)
+                    '--write-out', '\nawg_time=%{time_starttransfer}', self.manager.health_url, timeout=9)
         values = dict(line.split('=', 1) for line in output.splitlines() if '=' in line)
-        ip = str(ipaddress.ip_address(values['ip']))
+        ip = ''
+        try:
+            ip = str(ipaddress.ip_address(values.get('ip', '')))
+        except ValueError:
+            # Custom health endpoints need not return Cloudflare trace fields.
+            # Public IP remains a separate best-effort measurement through this tunnel.
+            if self.manager.health_url != DEFAULT_HEALTH_URL:
+                try:
+                    trace = ns('curl', '-4', '--interface', self.out, '--connect-timeout', '3', '--max-time', '5', '--fail', '--silent', DEFAULT_HEALTH_URL, timeout=7)
+                    ip = str(ipaddress.ip_address(dict(line.split('=', 1) for line in trace.splitlines() if '=' in line).get('ip', '')))
+                except Exception:
+                    pass
         handshake = max([int(line.split()[1]) for line in run(AWG, 'show', self.out, 'latest-handshakes').splitlines()] or [0])
         if not handshake:
             raise ValueError('No handshake')
@@ -268,6 +293,13 @@ class Manager:
         self.events = []
         self.error = ''
         self.probes = {}
+        self.health_url = DEFAULT_HEALTH_URL
+        settings = ROOT / 'health-check.json'
+        if settings.is_file():
+            try:
+                self.health_url = validate_health_url(json.loads(settings.read_text())['url'])
+            except (ValueError, KeyError, OSError, TypeError):
+                pass
         self.pool = concurrent.futures.ThreadPoolExecutor(max_workers=MAX_CONNECTIONS)
         (ROOT / 'connections').mkdir(mode=0o700, exist_ok=True)
         for path in sorted((ROOT / 'connections').glob('*/meta.json')):
@@ -502,8 +534,8 @@ class API(BaseHTTPRequestHandler):
         if self.path not in ('/state', '/status'):
             return self.reply({'error': 'Not found'}, 404)
         # Immutable snapshots of scalar fields; never include configs or keys.
-        return self.reply({'version': '0.3.9', 'limit': MAX_CONNECTIONS, 'error': MANAGER.error,
-                           'connections': [c.public() for c in list(MANAGER.items.values())], 'events': list(MANAGER.events)})
+        return self.reply({'version': '0.4.5', 'limit': MAX_CONNECTIONS, 'error': MANAGER.error,
+                           'health_url': MANAGER.health_url, 'connections': [c.public() for c in list(MANAGER.items.values())], 'events': list(MANAGER.events)})
 
     def do_POST(self):
         if not self.authorized():
@@ -520,6 +552,16 @@ class API(BaseHTTPRequestHandler):
             if not isinstance(data, dict):
                 raise ValueError('Invalid request')
             with MUTATION:
+                if self.path == '/health-check':
+                    url = validate_health_url(data.get('url'))
+                    save(ROOT / 'health-check.json', json.dumps({'url': url}))
+                    MANAGER.health_url = url
+                    for connection in MANAGER.items.values():
+                        connection.generation += 1
+                        connection.successes = connection.failures = 0
+                        connection.next_probe = 0
+                    WAKE.set()
+                    return self.reply({'ok': True, 'health_url': url})
                 if self.path == '/prepare':
                     return self.reply(MANAGER.prepare(data))
                 ident = str(data.get('id', ''))

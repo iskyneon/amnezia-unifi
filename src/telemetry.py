@@ -10,6 +10,13 @@ from compatibility import valid_network_id
 
 PHASE = {'active': 1, 'fallback': 2, 'error': 3, 'disabled': 4, 'unbound': 0, 'pending': 0}
 
+def primary_health(c, now):
+    if not c.get('enabled'):
+        return 4 if c.get('bound', True) else 0
+    if not c.get('checked') or now - c['checked'] > 45:
+        return 0
+    return 1 if c.get('healthy') is True else 3 if c.get('healthy') is False else 0
+
 
 class Collector:
     def __init__(self, root, native, stop):
@@ -22,7 +29,9 @@ class Collector:
             CREATE TABLE IF NOT EXISTS usage (key TEXT, month TEXT, received INTEGER, sent INTEGER,
                 since INTEGER, PRIMARY KEY(key, month));
         ''')
+        self.db.execute('CREATE TABLE IF NOT EXISTS primary_health (key TEXT, minute INTEGER, up INTEGER, down INTEGER, disabled INTEGER, unknown INTEGER, PRIMARY KEY(key, minute))')
         self.db.commit()
+        self.health_pending = {}
         self.previous = {}
         self.current = {}
         self.pending = {}
@@ -74,6 +83,8 @@ class Collector:
                 # At most one sample per polling interval; gaps are never filled as uptime.
                 bucket = self.pending.setdefault((key, minute), [0, 0, 0, 0, 0])
                 bucket[{1: 0, 2: 1, 3: 2, 4: 3, 0: 4}[state]] += 1
+                health = 0 if snapshot.get('error') else primary_health(c, now)
+                self.health_pending.setdefault((key, minute), [0, 0, 0, 0])[{1:0,3:1,4:2,0:3}[health]] += 1
                 entry = self.usage.get((key, month))
                 if entry is None:
                     row = self.db.execute('SELECT received,sent,since FROM usage WHERE key=? AND month=?', (key, month)).fetchone()
@@ -97,12 +108,16 @@ class Collector:
                 self.db.execute('''INSERT INTO stability VALUES(?,?,?,?,?,?,?)
                     ON CONFLICT(key,minute) DO UPDATE SET up=up+excluded.up, backup=backup+excluded.backup,
                     down=down+excluded.down, disabled=disabled+excluded.disabled, unknown=unknown+excluded.unknown''', (key, minute, *values))
+            for (key, minute), values in self.health_pending.items():
+                self.db.execute('INSERT INTO primary_health VALUES(?,?,?,?,?,?) ON CONFLICT(key,minute) DO UPDATE SET up=up+excluded.up, down=down+excluded.down, disabled=disabled+excluded.disabled, unknown=unknown+excluded.unknown', (key, minute, *values))
+            self.db.execute('DELETE FROM primary_health WHERE minute < ?', (int(now or time.time()) // 60 - 1440,))
             for (key, month), values in self.usage.items():
                 self.db.execute('INSERT OR REPLACE INTO usage VALUES(?,?,?,?,?)', (key, month, *values))
             self.db.execute('DELETE FROM stability WHERE minute < ?', (int(now or time.time()) // 60 - 1440,))
             self.db.execute("DELETE FROM usage WHERE month < strftime('%Y-%m','now','-2 months')")
             self.db.commit()
             self.pending.clear()
+            self.health_pending.clear()
 
     def public(self):
         now = time.time()
@@ -123,7 +138,12 @@ class Collector:
                     up += row[0] + row[1]
                     total += sum(row[:3])
                     known += sum(row[:4])
-                result[key] = {**current, 'history': history,
+                health = {r[0]: list(r[1:]) for r in self.db.execute('SELECT minute,up,down,disabled,unknown FROM primary_health WHERE key=? AND minute>=?', (key, start))}
+                for (pending_key, minute), row in self.health_pending.items():
+                    if pending_key == key and minute >= start:
+                        health[minute] = [a+b for a,b in zip(health.get(minute, [0]*4), row)]
+                health_history = [[m*60, 3 if r[1] else 1 if r[0] else 4 if r[2] else 0, min(60,sum(r)*5)] for m,r in sorted(health.items())]
+                result[key] = {**current, 'history': history, 'health_history': health_history,
                                'availability': round(up / total * 100, 2) if total else None,
                                'observed_seconds': known * 5}
             return {'updated': self.updated, 'start': start * 60, 'end': (start + 1440) * 60,

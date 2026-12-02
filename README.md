@@ -4,9 +4,11 @@
 
 **Native AmneziaWG 3.1 VPN client integration for UniFi gateways.**
 
+**Integration version: 0.4.5**
+
 Manage up to four VPN connections, assign native UniFi routing policies, configure automatic failover, and monitor traffic statistics, availability history and recovery.
 
-[![version](https://img.shields.io/github/v/release/iskyneon/amnezia-unifi?label=version&color=blue)](https://github.com/iskyneon/amnezia-unifi/releases/latest)
+[![release](https://img.shields.io/github/v/release/iskyneon/amnezia-unifi?label=release&color=blue)](https://github.com/iskyneon/amnezia-unifi/releases/latest)
 ![protocol](https://img.shields.io/badge/AmneziaWG-3.1-blue)
 ![platform](https://img.shields.io/badge/platform-UniFi%20OS-informational)
 ![architecture](https://img.shields.io/badge/architecture-ARM64-informational)
@@ -35,8 +37,7 @@ curl -fsSL https://raw.githubusercontent.com/iskyneon/amnezia-unifi/main/install
 sh /tmp/awg-install.sh
 ```
 
-The downloader selects the version-specific release installer and verifies its SHA-256 checksum. No compiler is required on the gateway. Installed files are under /data/awg-native; original UI assets are backed up. Upgrade from 0.3.x by repeating installation; existing connection settings and keys are retained. For 0.2.x, export configurations, remove associated policies and profiles, uninstall the old integration with --purge, then reinstall.
-
+The downloader selects the version-specific release installer and verifies its SHA-256 checksum. No compiler is required on the gateway. Installed files are under /data/awg-native; original UI assets are backed up.
 ## Configure
 
 1. Export a native AWG 3.1 .conf from your server or provider.
@@ -45,7 +46,24 @@ The downloader selects the version-specific release installer and verifies its S
 4. Assign the automatically created native WireGuard profile to UniFi routing policies and enable Kill Switch.
 5. Optionally add a separate connection with its own key and select it as backup.
 
-Failover retains the native routing profile. Connectivity checks require 1.1.1.1 in AllowedIPs. Configure client DNS in UniFi; the imported file does not configure LAN DNS. IPv6 tunneling is not supported. The four active-client limit includes other UniFi VPN clients.
+Failover retains the native routing profile. Connectivity checks require the configured HTTPS endpoint to be reachable through the tunnel (default: 1.1.1.1). Configure client DNS in UniFi; the imported file does not configure LAN DNS. IPv6 tunneling is not supported. The four active-client limit includes other UniFi VPN clients.
+
+## Bulk policy management (experimental)
+
+Open **Settings → VPN → AmneziaWG Client → Policies** in the local UniFi interface.
+
+- Search and filter native Policy-Based Routing rules by their current interface, then select individual or all visible rules.
+- Reassign selected rules to an existing enabled VPN profile (including AmneziaWG), or explicitly enable/disable policies or their Kill Switch.
+- Review the exact changes before applying. Existing destinations, device selectors and other rule fields are preserved.
+- Each change is verified by reading the rule back. Processing stops on the first failure or conflicting edit.
+- Successful batches are verified, then their rollback journal is cleared and the policy list resets to its initial view with current assignments. Incomplete or unverified batches retain a browser-local rollback journal for the active site. Restore or explicitly discard it before another batch. Clearing browser storage removes rollback information. A batch is not atomic.
+- Reassignment of rules with explicit next hops or additional interface fields is deliberately blocked. WAN destinations are not offered in this version.
+
+Use a non-critical policy first. This feature uses the internal UniFi Network API and has not yet been validated on physical Network 10/11 gateways. Disabling a route or Kill Switch can send traffic outside the VPN. The remote standalone panel does not expose policy editing.
+
+## Health Check
+
+Configure the HTTPS check URL in Settings. Each enabled AWG tunnel is checked independently, including while its traffic is routed through a backup. The blue Failover status describes the selected exit; Health Check history shows primary tunnel health separately. Existing availability totals retain their service-availability meaning. New primary-health history starts after upgrading.
 
 ## Architecture and recovery
 

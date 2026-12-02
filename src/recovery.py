@@ -91,7 +91,7 @@ def snapshot():
     paths = [p for p in (ROOT / 'connections').glob('*/*')
              if p.name in ('active.conf', 'meta.json', 'bridge.key', 'bridge.pub',
                            'client.key', 'client.pub', 'bridge.conf')]
-    paths += [ROOT / n for n in ('remote-access.json', 'remote/server.crt', 'remote/server.key')
+    paths += [ROOT / n for n in ('health-check.json', 'remote-access.json', 'remote/server.crt', 'remote/server.key')
               if (ROOT / n).is_file()]
     values = {}
     try:

@@ -1,6 +1,6 @@
 import unittest
 from types import SimpleNamespace
-from service import choose_exit, validate_graph, Connection
+from service import choose_exit, validate_graph, Connection, validate_health_url
 
 def conn(ident, healthy=True, backup='', active='', enabled=True, automatic=True, successes=3):
     return SimpleNamespace(id=ident, healthy=healthy, enabled=enabled, successes=successes, active_exit=active,
@@ -54,5 +54,10 @@ class FailoverTests(unittest.TestCase):
         self.assertTrue(c.healthy)
         c.set_result(None)
         self.assertFalse(c.healthy)
+
+    def test_health_url(self):
+        self.assertEqual(validate_health_url('https://1.1.1.1/cdn-cgi/trace'),'https://1.1.1.1/cdn-cgi/trace')
+        for value in ('http://example.org','https://user:pass@example.org','https://example.org:8080','https://example.org/#x',''):
+            with self.assertRaises(ValueError):validate_health_url(value)
 
 if __name__=='__main__':unittest.main()
