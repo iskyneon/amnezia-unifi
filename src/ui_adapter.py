@@ -22,14 +22,14 @@ def sha(data):
 
 def once(text, before, after):
     if text.count(before) != 1:
-        raise ValueError('Изменилась структура интерфейса: ' + before[:80])
+        raise ValueError('Interface structure changed: ' + before[:80])
     return text.replace(before, after, 1)
 
 
 def unique(pattern, text):
     matches = list(re.finditer(pattern, text))
     if len(matches) != 1:
-        raise ValueError('Не найден однозначный компонент интерфейса: ' + pattern[:90])
+        raise ValueError('Could not identify a unique interface component: ' + pattern[:90])
     return matches[0]
 
 
@@ -37,7 +37,7 @@ def inject_modules(text, modules):
     anchor = unique(r'\.push\(\[\[[\d,]+\],\{', text).group()
     for number in (790001, 790002, 790003):
         if re.search(r'\b' + str(number) + r'\(', text):
-            raise ValueError('Номер модуля панели уже занят.')
+            raise ValueError('Panel module ID is already in use.')
     code = ''.join(str(790001 + n) + '(e,t,i){' + body + '},'
                    for n, body in enumerate(modules))
     return MARKER + once(text, anchor, anchor + code)
@@ -48,7 +48,7 @@ def patch10(originals, modules):
     anchor = '{id:l.iB.VPN_CLIENT,path:l.iB.VPN_CLIENT,component:u.A},'
     s = once(s, anchor, anchor + '{id:"amnezia",path:"amnezia",component:i(790001).A},')
     anchor = '(0,s.jsx)(g.A,{title:(0,s.jsx)(p.sA,{id:"COMMON_SITE_TO_SITE_VPN"})'
-    card = '(0,s.jsx)(g.A,{title:"AmneziaWG Client",description:"Подключения AmneziaWG и резервирование.",to:o.replace(/client$/, "amnezia"),isSelected:"amnezia"===t,connector:"amnezia"===t?(0,s.jsx)(M.A,{}):null}),'
+    card = '(0,s.jsx)(g.A,{title:"AmneziaWG Client",description:"AmneziaWG connections and failover.",to:o.replace(/client$/, "amnezia"),isSelected:"amnezia"===t,connector:"amnezia"===t?(0,s.jsx)(M.A,{}):null}),'
     s = once(s, anchor, card + anchor)
     anchor = 'renderCell:({protocol:e,enabled:t})=>(0,n.jsx)(o.A,{color:t?"inherit":"disabled",children:(0,n.jsx)(l.sA,{id:e||"COMMON_FALLBACK"})})'
     after = 'renderCell:({protocol:e,enabled:t,network:w})=>(0,n.jsx)(o.A,{color:t?"inherit":"disabled",children:/^amneziawg-[1-4]\\.conf$/.test(w?.wireguard_client_configuration_filename||"")?"AmneziaWG":(0,n.jsx)(l.sA,{id:e||"COMMON_FALLBACK"})})'
@@ -117,7 +117,7 @@ def has_export(body, name):
 def validate_contract(index, number, exports=(), markers=()):
     body = index.get(number, ('', '', ''))[0]
     if not body or any(not has_export(body, x) for x in exports) or any(x not in body for x in markers):
-        raise ValueError('Изменился необходимый компонент Network: ' + str(number))
+        raise ValueError('Required Network component changed: ' + str(number))
     return body
 
 
@@ -144,7 +144,7 @@ def active_bundle_files(base, metadata):
     """
     entry = metadata.get('uiIndex', '')
     if not re.fullmatch(r'react/js/swai\.[A-Za-z0-9]+\.js', entry):
-        raise ValueError('Не поддерживается точка загрузки интерфейса Network.')
+        raise ValueError('Unsupported Network interface entry point.')
     text = (base / entry).read_text()
     hashes = set(re.findall(r'"([a-fA-F0-9]{16,64})"', text))
     named = set(metadata.get('prefetch', [])) | {entry}
@@ -170,13 +170,13 @@ def dependency_chunks(index, files, roots):
             continue
         visited.add(number)
         if number not in index:
-            raise ValueError('Не найдена зависимость Network: ' + str(number))
+            raise ValueError('Network dependency not found: ' + str(number))
         body, filename, loader = index[number]
         match = re.search(r'\.push\(\[\[([\d,]+)\],\{', files[filename])
         if match:
             chunks.update(int(x) for x in match[1].split(','))
         elif not filename.startswith('swai.'):
-            raise ValueError('Не определён файл загрузки Network: ' + filename)
+            raise ValueError('Network entry file not identified: ' + filename)
         if loader:
             pending.extend(int(x) for x in re.findall(r'\b' + re.escape(loader) + r'\((\d+)\)', body))
     return sorted(chunks)
@@ -222,7 +222,7 @@ def validate_modules10(files):
     for number, exports in contracts.items():
         body = index.get(number, ('', '', ''))[0]
         if not body or any(not re.search(r'\b' + x + r':\s*\(\)\s*=>', body) for x in exports):
-            raise ValueError('Изменился необходимый компонент Network: ' + str(number))
+            raise ValueError('Required Network component changed: ' + str(number))
 
 
 def patch11(originals, modules, files):
@@ -242,7 +242,7 @@ def patch11(originals, modules, files):
     router = once(router, route[0], route[0] + ',' + newroute)
     layout = originals['vpn-layout.js'].decode()
     card = unique(r'\(0,(' + IDENT + r')\.jsx\)\((' + IDENT + r')\.A,\{title:\(0,\1\.jsx\)\(' + IDENT + r'\.sA,\{id:"COMMON_SITE_TO_SITE_VPN"\}\)', layout)
-    newcard = '(0,'+card[1]+'.jsx)('+card[2]+'.A,{title:"AmneziaWG Client",description:"Подключения AmneziaWG и резервирование.",to:"[site]/settings/vpn/amnezia"}),'
+    newcard = '(0,'+card[1]+'.jsx)('+card[2]+'.A,{title:"AmneziaWG Client",description:"AmneziaWG connections and failover.",to:"[site]/settings/vpn/amnezia"}),'
     layout = once(layout, card[0], newcard + card[0])
     # Keep the section selection and spacing aligned with the native sidebar.
     layout = once(layout, '["server","client","siteToSite"]', '["server","client","siteToSite","amnezia"]')
@@ -261,7 +261,7 @@ def discover(package, root, filesystem=Path('/')):
     def asset(name):
         matches = [p for p in prefetch if re.fullmatch(r'react/js/' + re.escape(name) + r'\.[A-Za-z0-9]+\.js', p)]
         if len(matches) != 1:
-            raise ValueError('Не найден активный файл интерфейса ' + name)
+            raise ValueError('Active interface file not found: ' + name)
         return BASE + '/' + matches[0]
     targets = {'settings.js': asset('settings')}
     modern = any(re.fullmatch(r'react/js/settings-vpn-layout\.[A-Za-z0-9]+\.js', p) for p in prefetch)
@@ -276,13 +276,13 @@ def discover(package, root, filesystem=Path('/')):
         if old and sha(current) in old['allowed'] and sha(current) != old['original']:
             current = (root / 'backup' / old['source']).read_bytes()
             if sha(current) != old['original']:
-                raise ValueError('Повреждена исходная резервная копия ' + source)
+                raise ValueError('Original backup is corrupted: ' + source)
         if MARKER.encode() in current or (source.endswith('.js') and b'790001(e,t,i)' in current):
-            raise ValueError('Нет исходной резервной копии для установленного патча ' + source)
+            raise ValueError('Original backup missing for installed patch: ' + source)
         originals[source] = current
     portal = originals['portal-index.html']
     if b'portal-root' not in portal or b'UNIFI_OS_MANIFEST' not in portal:
-        raise ValueError('Изменена структура страницы загрузки UniFi OS.')
+        raise ValueError('UniFi OS entry page structure changed.')
     originals['portal-index.html'] = stock_portal(portal)
     modules = [(package / name).read_text() for name in ('panel-module.js', 'settings-panel.js', 'statistics-panel.js')]
     files = active_bundle_files(base, metadata)

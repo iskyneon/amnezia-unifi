@@ -54,7 +54,7 @@ def maintain(root=ROOT, nginx=NGINX):
         check_system()
         build = json.loads((root / 'ui-build.json').read_text())
         if ui_context(manifest) != build.get('context'):
-            raise ValueError('Изменились зависимости интерфейса Network; требуется проверка совместимости.')
+            raise ValueError('Network interface dependencies changed; compatibility must be checked.')
         for item in manifest:
             if digest(Path(item['target'])) not in item['allowed']:
                 raise ValueError('Unknown UniFi asset: ' + Path(item['target']).name)

@@ -20,9 +20,9 @@ def select_manifest(catalog, filesystem=Path('/'), network_version=None):
                 if all(matches(item) for item in entry['files'])]
     if len(networks) != 1:
         versions = ', '.join(entry['version'] for entry in catalog['network'])
-        raise ValueError('Файлы интерфейса Network не поддерживаются или изменены. '
-                         'В пакет включены проверенные сборки: ' + versions +
-                         '. Установка остановлена до изменения системы.')
+        raise ValueError('Network interface files are unsupported or have changed. '
+                         'Tested builds included in the package: ' + versions +
+                         '. Installation stopped before modifying the system.')
     portals = [item for item in catalog['portal'] if matches(item)]
     if not portals:
         for template in catalog.get('portal_templates', []):
@@ -39,8 +39,8 @@ def select_manifest(catalog, filesystem=Path('/'), network_version=None):
             portals.append({'target': template['target'], 'source': template['source'],
                             'original': sha(original), 'allowed': [sha(original), sha(patched)]})
     if len(portals) != 1:
-        raise ValueError('Страница загрузки UniFi OS не поддерживается или изменена. '
-                         'Установка остановлена до изменения системы.')
+        raise ValueError('The UniFi OS entry page is unsupported or has changed. '
+                         'Installation stopped before modifying the system.')
     return copy.deepcopy(networks[0]['files'] + portals)
 
 
@@ -50,10 +50,10 @@ def validate_backups(manifest, root, filesystem=Path('/')):
         target = filesystem / item['target'].lstrip('/')
         if backup.exists():
             if digest(backup) != item['original']:
-                raise ValueError('Резервная копия не соответствует текущей сборке: ' +
-                                 backup.name + '. Установка остановлена; файлы сохранены.')
+                raise ValueError('Backup does not match the current build: ' +
+                                 backup.name + '. Installation stopped; files retained.')
         elif digest(target) != item['original']:
-            raise ValueError('Для изменённого файла отсутствует исходная резервная копия: ' +
+            raise ValueError('Original backup missing for modified file: ' +
                              target.name)
 
 
@@ -63,5 +63,5 @@ def render_route(template, manifest):
             placeholder = '@@' + item['source'].split('.')[0].upper() + '@@'
             template = template.replace(placeholder, Path(item['target']).name)
     if '@@' in template:
-        raise ValueError('Не удалось сформировать маршруты интерфейса.')
+        raise ValueError('Failed to generate interface routes.')
     return template

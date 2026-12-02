@@ -191,7 +191,7 @@ def recover():
     state = 'ready' if all(value == 'active' for value in services.values()) else 'starting'
     status = {'state': state if not ui_error else 'ui_incompatible', 'services': services,
               'checked_at': int(time.time()), 'restored': restored,
-              'message': '' if not ui_error else 'Интерфейс UniFi изменился; настройки сохранены. ' + ui_error}
+              'message': '' if not ui_error else 'UniFi interface changed; settings retained. ' + ui_error}
     atomic(ROOT / 'recovery/status.json', json.dumps(status, ensure_ascii=False).encode())
     return status
 
@@ -214,7 +214,7 @@ if __name__ == '__main__':
                 print(json.dumps(recover(), ensure_ascii=False))
             except Exception as error:
                 status = {'state': 'error', 'checked_at': int(time.time()),
-                          'message': 'Восстановление не завершено. Проверьте журнал awg-native-recover.service.'}
+                          'message': 'Recovery incomplete. Check the awg-native-recover.service log.'}
                 atomic(ROOT / 'recovery/status.json', json.dumps(status, ensure_ascii=False).encode())
                 print(type(error).__name__ + ': ' + str(error), file=sys.stderr)
                 raise SystemExit(1)

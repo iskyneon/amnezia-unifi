@@ -19,7 +19,7 @@ def render_route(template, manifest):
             continue
         target = item['target']
         if not re.fullmatch(r'/usr/lib/unifi/webapps/ROOT/app-unifi/react/js/[A-Za-z0-9_.-]+\.js', target):
-            raise ValueError('Недопустимый путь интерфейса')
+            raise ValueError('Invalid interface path')
         locations.append('''location = /app-assets/network/react/js/%s {
     include /usr/share/unifi-core/http/cors.conf;
     include /usr/share/unifi-core/http/security.conf;
@@ -53,7 +53,7 @@ def prepare(package, root, check_only=False, filesystem=Path('/'), versions=None
         if old and current in old['allowed'] and current not in item['allowed']:
             item['allowed'].append(current)
     if check_only:
-        print(f'Совместимость подтверждена: OS {os_version} / Network {network_version}.')
+        print(f'Compatibility confirmed: OS {os_version} / Network {network_version}.')
         return manifest
     root.mkdir(mode=0o755, parents=True, exist_ok=True)
     root.chmod(0o755)

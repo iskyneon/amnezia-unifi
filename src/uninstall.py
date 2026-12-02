@@ -10,9 +10,9 @@ for item in manifest:
     digest=sha(target)
     if digest==item.get('original',sha(backup)):continue
     if digest not in item['allowed']:
-        print('Сохранён обновлённый системный файл: '+target.name)
+        print('Updated system file retained: '+target.name)
         continue
-    if sha(backup)!=item.get('original',sha(backup)):raise SystemExit('Повреждена резервная копия: '+backup.name)
+    if sha(backup)!=item.get('original',sha(backup)):raise SystemExit('Backup is corrupted: '+backup.name)
     restore.append((target,backup))
 # Disable recovery before stopping components. Ordinary uninstall retains the
 # payload for diagnostics but must never resurrect the removed panel.
@@ -36,13 +36,13 @@ if p.exists():
     before=p.read_text();after=re.sub(r'\n# AWG-NATIVE-BEGIN.*?# AWG-NATIVE-END\n','\n',before,flags=re.S)
     p.write_text(after)
     if subprocess.run(['nginx','-t']).returncode:
-        p.write_text(before);raise SystemExit('nginx не прошёл проверку. Конфигурация nginx восстановлена; файлы сохранены.')
+        p.write_text(before);raise SystemExit('nginx validation failed. nginx configuration restored; files retained.')
     subprocess.run(['systemctl','reload','nginx'],check=True)
 subprocess.run(['ip','netns','del','awgm'],capture_output=True)
 for name in ['awg-native.service','awg-native-maintain.service','awg-native-maintain.timer','awg-native.service.d/persistence.conf',panel_unit,'awg-native-remote.service','awg-native-recover.service','awg-native-recover.timer']:
     (Path('/etc/systemd/system')/name).unlink(missing_ok=True)
 subprocess.run(['systemctl','daemon-reload'],check=True)
 if '--purge' in sys.argv:
-    shutil.rmtree(root);print('Интеграция, резервные копии, конфиги и ключи удалены.')
-else:print('Интеграция отключена. Конфиги, ключи и резервные копии сохранены в /data/awg-native.')
-print('Удалите связанный VPN-профиль и политики в UniFi, если они больше не нужны. Обновите страницу.')
+    shutil.rmtree(root);print('Integration, backups, configurations and keys removed.')
+else:print('Integration disabled. Configurations, keys and backups retained in /data/awg-native.')
+print('Remove the associated VPN profile and policies in UniFi if no longer needed. Refresh the page.')
