@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id), el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
 const svg=(tag,attrs={})=>{const e=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const[k,v]of Object.entries(attrs))e.setAttribute(k,String(v));return e};
 const phase={active:'Online',fallback:'Failover',error:'Offline',disabled:'Disabled',unbound:'No UniFi profile',pending:'Connecting…',stopping:'Disconnecting…'};
-const colors=['#626971','#2ca354','#dda645','#f1656d','#303238'];
+const colors=['#626971','#2ca354','#1683e8','#f1656d','#303238'];
 const phases=['No data','Online','Failover','Offline','Disabled'];
 const rate=n=>n==null?'—':n>=1e6?(n/1e6).toFixed(2)+' Mbps':n>=1e3?(n/1e3).toFixed(0)+' Kbps':Math.round(n)+' bps';
 const bytes=n=>n>=1e9?(n/1e9).toFixed(2)+' GB':n>=1e6?(n/1e6).toFixed(1)+' MB':n>=1e3?(n/1e3).toFixed(1)+' KB':n+' B';
@@ -42,7 +42,7 @@ function render(){
   card.append(head,line('Status',status(c)),line('Public IP',rows.find(x=>x.id===c.active_exit)?.ip||'—'),line('Monthly traffic',m?bytes(m.month_received+m.month_sent):'—'),line('Speed',rates),chart(c.network_id||c.id,metrics.stale?null:m),el('div',(c.phase==='fallback'?'Via '+byId(c.active_exit):c.backup?'Backup: '+byId(c.backup):'No backup')+' · Policies: '+(c.policies||[]).length,'card-foot'));$('cards').append(card);
  }
  const end=metrics.end||Math.ceil(Date.now()/60000)*60,start=end-Number($('hours').value)*3600,count=(end-start)/60;$('history').replaceChildren();
- for(const c of rows){const wrapper=el('div',undefined,'history-row'),label=el('div',undefined,'history-label');label.append(el('span',c.name),el('span',(Number($('hours').value)===24?'Yesterday ':'')+clock(start)+' — Now'));const bar=svg('svg',{viewBox:`0 0 ${count} 8`,preserveAspectRatio:'none',class:'history-bar'}),history=new Map((metrics.connections?.[c.network_id]?.history||[]).map(v=>[v[0],v[1]]));
+ for(const c of rows){const wrapper=el('div',undefined,'history-row'),label=el('div',undefined,'history-label');label.append(el('span',c.name),el('span',(Number($('hours').value)===24?'Yesterday ':'')+clock(start)+' — Now'));const bar=svg('svg',{viewBox:`0 0 ${count} 8`,preserveAspectRatio:'none',class:'history-bar'}),history=new Map((metrics.connections?.[c.network_id]?.health_history||[]).map(v=>[v[0],v[1]]));
   const runs=[];for(let idx=0;idx<count;idx++){const state=history.get(start+idx*60)||0,last=runs[runs.length-1];if(last&&last.state===state)last.length++;else runs.push({at:idx,length:1,state})}for(const run of runs){const rect=svg('rect',{x:run.at,y:0,width:run.length,height:8,fill:colors[run.state]}),title=svg('title');title.textContent=clock(start+run.at*60)+' — '+clock(start+(run.at+run.length)*60)+' · '+phases[run.state];rect.append(title);bar.append(rect)}wrapper.append(label,bar);$('history').append(wrapper)}
  $('events').replaceChildren();for(const event of snapshot.events||[])$('events').append(el('li',clock(event.time)+' · '+event.name+': '+event.message));if(!snapshot.events.length)$('events').append(el('li','No events yet'));
 }

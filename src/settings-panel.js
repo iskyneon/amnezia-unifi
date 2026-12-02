@@ -1,7 +1,10 @@
 "use strict";
 i.d(t,{A:()=>Settings});
 const React=i(602086),h=React.createElement,Button=i(997872).A,Input=i(206725).A;
-function Settings({version}={}){
+function Settings({version,healthUrl,onHealthSave}={}){
+ const [health,setHealth]=React.useState(healthUrl||'');
+ React.useEffect(()=>{setHealth(healthUrl||'')},[healthUrl]);
+ const healthSection=h('section',{className:'awg-section',style:{marginBottom:16}},h('h3',null,'Health Check'),h(Input,{label:'Check URL',type:'text',variant:'secondary',width:'100%',value:health,onChange:e=>setHealth(e?.target?e.target.value:String(e))}),h('p',{className:'awg-small'},'HTTPS endpoint tested independently through every enabled tunnel. Default: https://1.1.1.1/cdn-cgi/trace'),h('div',{className:'awg-actions'},h(Button,{type:'button',variant:'primary',disabled:!healthUrl||!health.trim()||health===healthUrl,onClick:()=>onHealthSave(health.trim())},'Save')));
  const[state,setState]=React.useState(null),[form,setForm]=React.useState(null),[error,setError]=React.useState(''),[busy,setBusy]=React.useState(false),[saved,setSaved]=React.useState(false);
  const mounted=React.useRef(true);
  const fields=s=>({...s,allow:s.allow.join('\n'),password:'',repeat:''});
@@ -21,9 +24,10 @@ function Settings({version}={}){
  }
  const input=(key,label,type='text',placeholder='')=>h(Input,{label,type,placeholder,value:String(form[key]),variant:'secondary',width:'100%',disabled:busy,autoComplete:type==='password'?'new-password':'off',onChange:e=>edit(key,e.target.value)});
  const about=h('section',{className:'awg-section',style:{marginTop:16}},h('h3',null,'About'),h('p',{className:'awg-muted',style:{marginTop:8}},'AmneziaWG Client'),h('p',{style:{marginTop:12}},'Release: '+(version||'Unavailable')),h('p',{style:{marginTop:6}},'Release channel: Experimental · IPv4'),h('p',{style:{marginTop:6}},'Maintained fork: iskyneon'),h('p',{style:{marginTop:12}},h('a',{href:'https://github.com/iskyneon/amnezia-unifi',target:'_blank',rel:'noopener noreferrer',className:'awg-file'},'GitHub repository ↗')));
- if(!form)return h('div',{className:'awg-access',style:{maxWidth:760}},h('p',{className:'awg-muted'},error||'Loading settings…'),about);
+ if(!form)return h('div',{className:'awg-access',style:{maxWidth:760}},h('p',{className:'awg-muted'},error||'Loading settings…'),healthSection,about);
  return h('div',{className:'awg-access',style:{maxWidth:760}},
   h('style',null,'[data-awg-panel] .awg-access textarea{font:inherit;width:100%;min-height:84px;padding:8px;border:1px solid var(--awg-border);border-radius:5px;background:var(--awg-bg);color:inherit}[data-awg-panel] .awg-access-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}@media(max-width:900px){[data-awg-panel] .awg-access-fields{grid-template-columns:1fr}}'),
+  healthSection,
   h('h3',null,'Remote access'),h('p',{className:'awg-muted'},'A separate HTTPS address for AmneziaWG management. Sign in with the panel password.'),
   h('label',{className:'awg-check'},h('input',{type:'checkbox',checked:form.enabled,disabled:busy,onChange:e=>edit('enabled',e.target.checked)}),'Enable remote access'),
   form.enabled&&h('section',{className:'awg-section',style:{marginTop:14}},

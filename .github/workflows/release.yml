@@ -74,4 +74,4 @@ jobs:
       - name: Publish release
         if: env.SKIP_RELEASE != 'true'
         run: |
-          gh release create "v$VERSION" "src/dist/amnezia-unifi-v$VERSION.run" "src/dist/amnezia-unifi-v$VERSION-source.tar.gz" "src/dist/amnezia-unifi-v$VERSION.sha256" src/bin/versions.json --target "$RELEASE_SHA" --title "Amnezia UniFi v$VERSION" --notes "PBR review feedback fix: show no-op and validation messages next to action buttons, scroll confirmation into view, and display apply results locally. Native buttons and verified batch reset retained." --latest
+          gh release create "v$VERSION" "src/dist/amnezia-unifi-v$VERSION.run" "src/dist/amnezia-unifi-v$VERSION-source.tar.gz" "src/dist/amnezia-unifi-v$VERSION.sha256" src/bin/versions.json --target "$RELEASE_SHA" --title "Amnezia UniFi v$VERSION" --notes "Configurable HTTPS Health Check, independent primary tunnel history during failover, and native blue Failover status. Existing routing behavior unchanged." --latest

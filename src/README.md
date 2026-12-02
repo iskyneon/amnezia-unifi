@@ -2,7 +2,7 @@
 
 AmneziaWG 3.1 client integration for UniFi gateways, with native VPN routing policies, up to four connections, failover, traffic statistics, availability history and recovery.
 
-**Integration release: 0.4.4** · **Protocol: AmneziaWG 3.1** · Linux ARM64 · IPv4
+**Integration release: 0.4.5** · **Protocol: AmneziaWG 3.1** · Linux ARM64 · IPv4
 
 ![Amnezia UniFi panel](https://raw.githubusercontent.com/iskyneon/amnezia-unifi/main/assets/panel.png)
 
@@ -52,6 +52,10 @@ Open **Settings → VPN → AmneziaWG Client → Policies** in the local UniFi i
 - Reassignment of rules with explicit next hops or additional interface fields is deliberately blocked. WAN destinations are not offered in this version.
 
 Use a non-critical policy first. This feature uses the internal UniFi Network API and has not yet been validated on physical Network 10/11 gateways. Disabling a route or Kill Switch can send traffic outside the VPN. The remote standalone panel does not expose policy editing.
+
+## Health Check
+
+Configure the HTTPS check URL in Settings. Each enabled AWG tunnel is checked independently, including while its traffic is routed through a backup. The blue Failover status describes the selected exit; Health Check history shows primary tunnel health separately. Existing availability totals retain their service-availability meaning. New primary-health history starts after upgrading.
 
 ## Architecture and recovery
 

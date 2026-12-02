@@ -37,7 +37,7 @@ const rate=n=>n==null?'—':n>=1e9?(n/1e9).toFixed(2)+' Gbps':n>=1e6?(n/1e6).toF
 const bytes=n=>n>=1e9?(n/1e9).toFixed(2)+' GB':n>=1e6?(n/1e6).toFixed(1)+' MB':n>=1e3?(n/1e3).toFixed(1)+' KB':n+' B';
 const clock=t=>new Date(t*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 const phaseNames=['No data','Online','Failover','Offline','Disabled'];
-const phaseColors=['var(--awg-neutral)','var(--awg-green)','var(--awg-orange)','var(--awg-red)','var(--awg-border)'];
+const phaseColors=['var(--awg-neutral)','var(--awg-green)','var(--awg-blue)','var(--awg-red)','var(--awg-border)'];
 class ChartBoundary extends React.Component{constructor(p){super(p);this.state={failed:false}}static getDerivedStateFromError(){return{failed:true}}render(){return this.state.failed?h('span',{className:'awg-small'},'Chart temporarily unavailable'):this.props.children}}
 const Globe=()=>h('svg',{width:16,height:16,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.3,'aria-hidden':true},h('circle',{cx:12,cy:12,r:10}),h('ellipse',{cx:12,cy:12,rx:4.5,ry:10}),h('path',{d:'M2 12h20M4 6.5c4 2 12 2 16 0M4 17.5c4-2 12-2 16 0'}));
 function Throughput({value,theme}){
@@ -56,7 +56,7 @@ function History({row,history,start,end,onOpen}){
  const point=e=>{const r=e.currentTarget.getBoundingClientRect();setHover(Math.min(count-1,Math.max(0,Math.floor((e.clientX-r.left)/r.width*count))))};
  const data=hover==null?null:buckets.get(start+hover*60);
  return h('div',{className:'awg-history-row'},h('button',{type:'button',title:row.name,'aria-label':'Configure '+row.name,onClick:()=>onOpen(row)},h(Globe)),
- h('div',{className:'awg-history',tabIndex:0,'aria-label':row.name+' — stability history',onMouseMove:point,onMouseLeave:()=>setHover(null),onFocus:()=>setHover(count-1),onBlur:()=>setHover(null),onKeyDown:e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();setHover(x=>Math.max(0,Math.min(count-1,(x??count-1)+(e.key==='ArrowLeft'?-1:1))))}}},
+ h('div',{className:'awg-history',tabIndex:0,'aria-label':row.name+' — health check',onMouseMove:point,onMouseLeave:()=>setHover(null),onFocus:()=>setHover(count-1),onBlur:()=>setHover(null),onKeyDown:e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();setHover(x=>Math.max(0,Math.min(count-1,(x??count-1)+(e.key==='ArrowLeft'?-1:1))))}}},
  h('svg',{viewBox:`0 0 ${count} 8`,preserveAspectRatio:'none','aria-hidden':true},runs.map((r,idx)=>h('rect',{key:idx,x:r.start,y:0,width:r.length,height:8,fill:phaseColors[r.phase],opacity:r.phase===0?.5:1}))),
  hover!==null&&h('div',{className:'awg-history-tooltip',style:{left:Math.min(80,Math.max(0,hover/count*100))+'%',transform:hover/count>.7?'translateX(-100%)':undefined}},h('strong',null,row.name+' · '+clock(start+hover*60)),phaseNames[data?.[1]||0],data&&h('div',{className:'awg-small'},'Observations per minute: '+data[2]+' s'))),
  h('button',{type:'button','aria-label':'Open '+row.name,onClick:()=>onOpen(row)},'›'));
@@ -73,9 +73,9 @@ function Statistics({rows,onOpen,theme,status}){
  h('div',{className:'awg-card-line'},h('span',null,'Monthly traffic'),h('span',{className:'awg-card-value',title:metric?'Tracking since '+new Date(metric.since*1000).toLocaleString():''},metric?bytes(metric.month_received+metric.month_sent):'—')),
  h(Throughput,{value:unavailable?null:metric,theme}),
  h('div',{className:'awg-card-foot'},h('span',{className:'awg-muted'},row.phase==='fallback'?'Via '+(exit?.name||'backup'):row.backup?'Backup: '+(rows.find(c=>c.id===row.backup)?.name||'—'):'No backup'),h('button',{type:'button',className:'awg-file',onClick:()=>onOpen(row)},'Policies: '+row.policyList.length)))})),
- h('section',{className:'awg-stability'},h('div',{className:'awg-stability-head'},h('h3',null,'Stability history'),h('div',{className:'awg-range'},[1,24].map(n=>h('button',{type:'button',key:n,'aria-pressed':n===hours,onClick:()=>setHours(n)},n+' h')))),
+ h('section',{className:'awg-stability'},h('div',{className:'awg-stability-head'},h('h3',null,'Health Check'),h('div',{className:'awg-range'},[1,24].map(n=>h('button',{type:'button',key:n,'aria-pressed':n===hours,onClick:()=>setHours(n)},n+' h')))),
  h('div',{className:'awg-time-axis'},Array.from({length:7},(_,idx)=>h('span',{key:idx},idx===6?'Now':clock(start+(end-start)*idx/6)))),
- rows.map(row=>h(History,{key:row.id,row,history:data?.connections?.[row.network_id]?.history,start,end,onOpen})),
- h('div',{className:'awg-legend'},[1,2,3,4,0].map(p=>h('span',{key:p},h('b',{style:{background:phaseColors[p]}}),phaseNames[p]))),
- h('p',{className:'awg-small'},'Speed updates every 5 seconds. History and traffic totals accumulate from panel activation. Gray areas indicate missing measurements.')));
+ rows.map(row=>h(History,{key:row.id,row,history:data?.connections?.[row.network_id]?.health_history,start,end,onOpen})),
+ h('div',{className:'awg-legend'},[1,3,4,0].map(p=>h('span',{key:p},h('b',{style:{background:phaseColors[p]}}),phaseNames[p]))),
+ h('p',{className:'awg-small'},'Health Check shows each primary tunnel independently, even during failover. Speed updates every 5 seconds. Gray areas indicate missing measurements.')));
 }

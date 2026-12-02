@@ -3,7 +3,7 @@ import threading
 import time
 import unittest
 from pathlib import Path
-from telemetry import Collector
+from telemetry import Collector, primary_health
 
 KEY = 'a'*24
 
@@ -48,5 +48,16 @@ class TelemetryTests(unittest.TestCase):
         self.sample(2,(3,200,300))
         self.assertEqual(self.c.public()['connections'][KEY]['availability'],66.67)
         self.assertEqual(self.c.public()['connections'][KEY]['history'][-1][1],3)
+
+    def test_primary_health_during_failover(self):
+        row=self.s['connections'][0]
+        row.update(phase='fallback', healthy=False)
+        self.sample(0,(3,100,200))
+        value=self.c.public()['connections'][KEY]
+        self.assertEqual(value['availability'],100)
+        self.assertEqual(value['health_history'][-1][1],3)
+        row.update(healthy=True)
+        self.assertEqual(primary_health(row,self.now),1)
+        self.assertEqual(primary_health(row,self.now+46),0)
 
 if __name__=='__main__':unittest.main()

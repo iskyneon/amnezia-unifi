@@ -59,6 +59,10 @@ Open **Settings → VPN → AmneziaWG Client → Policies** in the local UniFi i
 
 Use a non-critical policy first. This feature uses the internal UniFi Network API and has not yet been validated on physical Network 10/11 gateways. Disabling a route or Kill Switch can send traffic outside the VPN. The remote standalone panel does not expose policy editing.
 
+## Health Check
+
+Configure the HTTPS check URL in Settings. Each enabled AWG tunnel is checked independently, including while its traffic is routed through a backup. The blue Failover status describes the selected exit; Health Check history shows primary tunnel health separately. Existing availability totals retain their service-availability meaning. New primary-health history starts after upgrading.
+
 ## Architecture and recovery
 
 The native WireGuard profile connects to a local adapter; the AWG userspace engine runs in an isolated network namespace. The integration manages the engine, routing, panel, statistics and failover. Recovery services restore supported integration assets after disruption. Remote panel access is optional and disabled by default; it uses separate authentication, an IP/subnet allowlist and self-signed HTTPS. A reachable address and port are required.
