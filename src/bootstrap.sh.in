@@ -11,6 +11,6 @@ download_package() {
  curl -fsSL --connect-timeout 15 --max-time 60 "$BASE/amnezia-unifi-v@@VERSION@@.sha256" -o checksums
  sha256sum -c checksums
 }
-ui_run 'Загрузка пакета' download_package
+ui_run 'Downloading package' download_package
 AWG_UI_HANDOFF=1
 sh "$FILE"

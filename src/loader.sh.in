@@ -20,7 +20,7 @@ if [ "${1-}" = --extract ]; then
  exit 0
 fi
 ui_init install @@VERSION@@
-AWG_UI_STEP='Подготовка пакета'
+AWG_UI_STEP='Preparing package'
 AWG_UI_TEMP=$(mktemp -d /tmp/awg-native-install.XXXXXX)
 ui_capture extract_payload "$AWG_UI_TEMP"
 AWG_UI_HANDOFF=1

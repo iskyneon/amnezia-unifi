@@ -4,7 +4,7 @@ ui_init() {
     exec 3>&1
     AWG_UI_LOG=$(mktemp "/tmp/awg-$1.XXXXXX")
     AWG_UI_ERR=$(mktemp "/tmp/awg-$1-stderr.XXXXXX")
-    AWG_UI_STEP='Подготовка'
+    AWG_UI_STEP='Preparing'
     AWG_UI_HANDOFF=0
     AWG_UI_TEMP=''
     AWG_UI_TTY=0
@@ -25,7 +25,7 @@ ui_init() {
     trap 'exit 143' TERM
     trap 'exit 129' HUP
     if [ "${AWG_CONSOLE_BANNER:-0}" != 1 ]; then
-        printf '\n  %s%sAmneziaWG Client для UniFi · v%s%s\n' "$AWG_UI_BOLD" "$AWG_UI_BLUE" "$2" "$AWG_UI_RESET" >&3
+        printf '\n  %s%sAmneziaWG Client for UniFi · v%s%s\n' "$AWG_UI_BOLD" "$AWG_UI_BLUE" "$2" "$AWG_UI_RESET" >&3
         printf '  %sDistribution: iskyneon/amnezia-unifi%s\n\n' "$AWG_UI_DIM" "$AWG_UI_RESET" >&3
         AWG_CONSOLE_BANNER=1
         export AWG_CONSOLE_BANNER
@@ -48,12 +48,12 @@ ui_exit() {
         ui_clear
         printf '  %s✕%s %s\n' "$AWG_UI_RED" "$AWG_UI_RESET" "$AWG_UI_STEP" >&3
         if [ "$ui_code" = 130 ] || [ "$ui_code" = 143 ] || [ "$ui_code" = 129 ]; then
-            printf '    Операция прервана.\n' >&3
+            printf '    Operation interrupted.\n' >&3
         else
             ui_reason=$(awk 'NF {line=$0} END {print line}' "$ui_error_source")
             [ -z "$ui_reason" ] || printf '    %s\n' "$ui_reason" >&3
         fi
-        printf '    Журнал: %s\n\n' "$AWG_UI_LOG" >&3
+        printf '    Log: %s\n\n' "$AWG_UI_LOG" >&3
     fi
     rm -f -- "$AWG_UI_ERR"
     if [ -n "$AWG_UI_TEMP" ]; then rm -rf -- "$AWG_UI_TEMP"; fi

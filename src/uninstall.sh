@@ -5,20 +5,20 @@ HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ui_init uninstall 0.3.5
 
 check_uninstall() {
- [ "$(id -u)" = 0 ] || { echo 'Выполните удаление по SSH на роутере от root.'; exit 1; }
- case "${1-}" in ''|--purge) ;; *) echo 'Использование: uninstall.sh [--purge]'; exit 1;; esac
- [ "$#" -le 1 ] || { echo 'Использование: uninstall.sh [--purge]'; exit 1; }
+ [ "$(id -u)" = 0 ] || { echo 'Run the uninstaller as root over SSH on the gateway.'; exit 1; }
+ case "${1-}" in ''|--purge) ;; *) echo 'Usage: uninstall.sh [--purge]'; exit 1;; esac
+ [ "$#" -le 1 ] || { echo 'Usage: uninstall.sh [--purge]'; exit 1; }
  exec 9>/run/awg-native-recovery.lock
- flock -w 120 9 || { echo 'Другая операция с панелью ещё выполняется.'; exit 1; }
+ flock -w 120 9 || { echo 'Another panel operation is still running.'; exit 1; }
 }
-ui_run 'Проверка установки' check_uninstall "$@"
-ui_run 'Удаление панели' python3 "$HERE/uninstall.py" "$@"
-ui_success 'Панель удалена'
+ui_run 'Checking installation' check_uninstall "$@"
+ui_run 'Removing panel' python3 "$HERE/uninstall.py" "$@"
+ui_success 'Panel removed'
 if [ "${1-}" = --purge ]; then
- ui_note 'Конфиги и ключи удалены.'
+ ui_note 'Configurations and keys removed.'
 else
- ui_note 'Конфиги и ключи сохранены в /data/awg-native.'
+ ui_note 'Configurations and keys retained in /data/awg-native.'
 fi
-ui_note 'Связанные VPN-профили и политики удаляются отдельно в UniFi.'
-ui_note 'Обновите страницу UniFi.'
+ui_note 'Remove associated VPN profiles and policies separately in UniFi.'
+ui_note 'Refresh the UniFi page.'
 printf '\n' >&3

@@ -6,21 +6,21 @@ ROOT=/data/awg-native
 ui_init install 0.3.5
 
 check_install() {
-[ "$(id -u)" = 0 ] || { echo "Выполните установку по SSH на роутере от root."; exit 1; }
+[ "$(id -u)" = 0 ] || { echo "Run the installer as root over SSH on the gateway."; exit 1; }
 for tool in python3 ip wg systemctl curl iptables conntrack nginx openssl ubios-udapi-client flock sha256sum; do
- command -v "$tool" >/dev/null || { echo "Отсутствует компонент: $tool"; exit 1; }
+ command -v "$tool" >/dev/null || { echo "Missing component: $tool"; exit 1; }
 done
 exec 9>/run/awg-native-recovery.lock
-flock -w 120 9 || { echo 'Другая операция с панелью ещё выполняется.'; exit 1; }
-[ "$(uname -m)" = aarch64 ] || { echo "Требуется устройство ARM64."; exit 1; }
-[ -c /dev/net/tun ] || { echo "Устройство TUN недоступно."; exit 1; }
+flock -w 120 9 || { echo 'Another panel operation is still running.'; exit 1; }
+[ "$(uname -m)" = aarch64 ] || { echo "An ARM64 device is required."; exit 1; }
+[ -c /dev/net/tun ] || { echo "TUN device is unavailable."; exit 1; }
 if [ -f "$ROOT/active.conf" ]; then
- echo 'Миграция старого одиночного подключения в этой тестовой сборке не поддерживается.'
+ echo 'Migration of the legacy single connection is not supported in this experimental build.'
  exit 1
 fi
 python3 "$HERE/prepare_install.py" --check
 if [ ! -f "$ROOT/service.py" ]; then
- if ip netns list | awk '{print $1}' | grep -qx awgm; then echo 'Имя awgm занято.'; exit 1; fi
+ if ip netns list | awk '{print $1}' | grep -qx awgm; then echo 'The name awgm is already in use.'; exit 1; fi
  python3 - <<'PY'
 import socket
 for port in range(52001, 52005):
@@ -28,7 +28,7 @@ for port in range(52001, 52005):
         try:
             probe.bind(('127.0.0.1', port))
         except OSError:
-            raise SystemExit(f'Внутренний UDP-порт 127.0.0.1:{port} занят.')
+            raise SystemExit(f'Internal UDP port 127.0.0.1:{port} is already in use.')
 PY
 fi
 }
@@ -99,9 +99,9 @@ systemctl enable awg-native-recover.service
 systemctl is-active --quiet awg-native.service awg-native-panel.service awg-native-maintain.timer awg-native-recover.timer
 }
 
-ui_run 'Проверка совместимости' check_install
-ui_run 'Установка компонентов' install_components
-ui_run 'Запуск панели' start_panel
-ui_success 'Панель установлена'
+ui_run 'Checking compatibility' check_install
+ui_run 'Installing components' install_components
+ui_run 'Starting panel' start_panel
+ui_success 'Panel installed'
 ui_note 'UniFi Network → Settings → VPN → AmneziaWG Client'
 printf '\n' >&3
