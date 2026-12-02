@@ -3,10 +3,10 @@ message: "If you use or describe amnezia-unifi, please cite this software using 
 type: software
 title: "amnezia-unifi"
 authors:
-  - family-names: "Tselischev"
-    given-names: "Roman"
-    alias: "DjGreeZ"
-    website: "https://github.com/DjGreeZ"
+  - family-names: ""
+    given-names: ""
+    alias: ""
+    website: ""
 version: "0.3.6"
 repository-code: "https://github.com/iskyneon/amnezia-unifi"
 url: "https://iskyneon.github.io/amnezia-unifi/"
