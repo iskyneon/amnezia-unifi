@@ -56,7 +56,7 @@ Tested reference combinations:
 | UDM Pro | 5.1.34<br>6.0.17 | 10.6.109<br>11.0.99 |
 | UDM Pro Max | 6.0.17 | 11.0.99 |
 
-**Requirements:** ARM64 UniFi gateway, root SSH access, supported UniFi OS and Network assets, and an available VPN client slot.
+**Requirements:** ARM64 UniFi gateway, root shell access (SSH or built-in Debug Console), supported UniFi OS and Network assets, and an available VPN client slot.
 
 > [!IMPORTANT]
 > This is an independent experimental integration, not an official Ubiquiti product. Compatibility is checked against the installed UI assets. Back up the gateway before installing, retain SSH access and avoid unattended firmware or Network upgrades until verified.
@@ -65,7 +65,32 @@ Tested reference combinations:
 
 ### Install or upgrade
 
-Run as root over SSH:
+Choose either access method below. Both use the same installer and require a root shell on the gateway.
+
+#### Option A — UniFi Debug Console (no separate SSH client)
+
+1. Sign in to the local UniFi Network interface as an administrator.
+2. Open **Settings → System → Advanced** and enable **Debug Tools**. On older Network versions, **Professional Installer** is also available in this area; enable it only if applicable to your installation. It is not a documented prerequisite for the Debug Console.
+3. Apply the settings, then open **UniFi Devices** in the left navigation.
+4. Select your **gateway / console** (e.g. UDM Pro or UCG Ultra), not an access point, switch or client device.
+5. In the device's right-hand panel, select the **Settings** tab (gear icon), scroll down to **Manage**, and click **Debug**.
+6. A terminal opens directly in the browser. Confirm that you are on the gateway and that `id -u` returns `0` (root). Run `bash` if you prefer a Bash shell, then execute the installation commands below, one line at a time.
+
+**Network 11 note:** Ubiquiti removed the Professional Installer section in Network 11.0.97; it may therefore be absent on newer builds. Do not look for or enable unrelated Wi-Fi options to open the console. Debug Console requires a functioning UniFi Network interface; keep SSH available for recovery if the UI becomes unavailable.
+
+References: [Ubiquiti — Connecting to UniFi with Debug Tools & SSH](https://help.ui.com/hc/en-us/articles/204909374-Connecting-to-UniFi-with-Debug-Tools-SSH) · [Network 11.0.97 release notes](https://community.ui.com/releases/UniFi-Network-Application-11-0-97/15662d06-8122-44e2-a1ba-af5d71b8a045).
+
+#### Option B — SSH
+
+Enable SSH under UniFi OS **Settings → Control Plane → Console → SSH**, then connect from your terminal:
+
+```sh
+ssh root@YOUR_GATEWAY_IP
+```
+
+#### Run the installer
+
+In either root terminal, run:
 
 ```sh
 curl -fsSL "https://raw.githubusercontent.com/iskyneon/amnezia-unifi/main/install.sh?nocache=$(date +%s)" -o /tmp/awg-install.sh
