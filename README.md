@@ -10,11 +10,12 @@ AmneziaWG 3.1 client integration for UniFi gateways, with native VPN routing pol
 
 | Gateway | UniFi OS | Network |
 | --- | --- | --- |
+| UCG Ultra | 5.1.33 | 10.6.101 |
 | UDR7 | 5.1.34 | 10.6.109 |
 | UDM | 5.1.33 | 10.6.101 |
 | UDM Pro | 5.1.34 / 6.0.17 | 10.6.109 / 11.0.99 |
 | UDM Pro Max | 6.0.17 | 11.0.99 |
-| UCG Ultra | 5.1.33 | 10.6.101 (installation tested; cloud menu unavailable) |
+
 
 These are reference combinations, not a guarantee of compatibility for every build. The installer checks the actual Network and OS interface assets. Use the local gateway IP, not unifi.ui.com. Back up the gateway, retain root SSH access and avoid unattended OS/Network upgrades until verified. This is an independent experimental integration, not an official Ubiquiti product.
 
