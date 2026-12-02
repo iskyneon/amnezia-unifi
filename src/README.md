@@ -1,74 +1,66 @@
-# AmneziaWG для UniFi
+# amnezia-unifi
 
-> **Добавлена поддержка UniFi OS 6.0.17 / UniFi Network 11.0.99.**
+AmneziaWG 3.1 integration with the native UniFi VPN interface. Create up to four connections, assign UniFi routing policies, configure failover and view traffic statistics, availability history and events.
 
-[Сайт проекта](https://iskyneon.github.io/amnezia-unifi/) · [Как установить AmneziaWG на UniFi](https://iskyneon.github.io/amnezia-unifi/installation/) · [Как работает](https://iskyneon.github.io/amnezia-unifi/architecture/) · [English setup guide](https://iskyneon.github.io/amnezia-unifi/en/installation/)
+[Project website](https://iskyneon.github.io/amnezia-unifi/) · [Installation](https://iskyneon.github.io/amnezia-unifi/installation/) · [Architecture](https://iskyneon.github.io/amnezia-unifi/architecture/) · [Releases](https://github.com/iskyneon/amnezia-unifi/releases)
 
-AmneziaWG в штатном интерфейсе UDR7/UDM/UDM Pro/UDM SE итд. Можно добавить до четырёх подключений, назначить каждому свои политики UniFi и выбрать резервный сервер. В панели есть статистика, история доступности и события переключения.
+> Integration version: **0.3.6**. Requires a native AmneziaWG **3.1** .conf file. The protocol and integration versions are separate.
 
-> **Требуется конфигурация AmneziaWG 3.1 в нативном формате `.conf`.** Версия интеграции UniFi-AmneziaWG — **0.3.5**; это отдельный номер версии. При подготовке конфига проверьте, что сервер и экспортируемый клиентский конфиг используют AWG 3.1.
+A native local WireGuard profile is automatically created when an AWG configuration is imported. Select this profile in UniFi routing policies. Failover does not require changing policies.
 
-<img width="1672" height="941" alt="AmneziaWG на UniFi — до 4 подключений, резервный сервер и политики UniFi; требуется конфиг AWG 3.1" src="docs/assets/banner.png" />
+This independent experimental integration is not affiliated with Ubiquiti. Installation modifies UniFi files. Back up your gateway and retain root SSH access.
 
-[Исходный скриншот панели](docs/assets/panel.png)
+## Compatibility
 
-При добавлении AWG-конфига автоматически создаётся локальный WireGuard-профиль в UniFi. Выбирайте его в обычных политиках маршрутизации. При переходе на резерв политики менять не нужно.
-
-> Проект тестовый и не связан с Ubiquiti. Всё на свой страх и риск: установка меняет файлы UniFi. Сохраните резервную копию и оставьте себе доступ к роутеру по SSH.
-
-## Проверено на:
-
-| Устройство | UniFi OS | UniFi Network |
+| Device | UniFi OS | UniFi Network |
 | --- | --- | --- |
-| **UDR7** | **5.1.34+** | **10.6.109+** |
-| **UDM** | **5.1.33+** | **10.6.101+** |
-| **UDM Pro** | **5.1.34+** | **10.6.109+** |
-| **UDM** | **6.0.17** | **11.0.99** |
-| **UDM Pro Max** | **6.0.17** | **11.0.99** |
+| UDR7 | 5.1.34+ | 10.6.109+ |
+| UDM | 5.1.33+ | 10.6.101+ |
+| UDM Pro | 5.1.34+ | 10.6.109+ |
+| UDM / UDM Pro Max | 6.0.17 | 11.0.99 |
+| UCG Ultra | 5.1.33 | 10.6.101 (installation tested; cloud menu unavailable) |
 
-Минимум: ARM64, UniFi OS **5.1.33** и Network **10.6.101**. Верхнего ограничения по версии нет: установщик выбирает способ интеграции для Network 10 или 11 и проверяет структуру файлов интерфейса. Более новые версии допускаются, но их совместимость не гарантируется.
+Minimum: ARM64, UniFi OS 5.1.33 and Network 10.6.101. Network 10 and 11 interface structures are checked during installation. Newer versions are not guaranteed compatible. Automatic OS and Network updates have not been tested; disable them before installation.
 
-> **Автоматические обновления UniFi OS и UniFi Network не тестировались. Обновляться не рекомендуется.** Перед использованием отключите автоматическое обновление обеих систем. Сохранность интеграции, работа туннеля и удаление после обновления не гарантируются.
+## Installation
 
-## Установка
-
-Подключитесь к роутеру по SSH от `root` и выполните команду на нём:
+Run as root over SSH on the gateway:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/iskyneon/amnezia-unifi/main/install.sh -o /tmp/awg-install.sh && sh /tmp/awg-install.sh
 ```
 
-В `/data/awg-native` устанавливаются движки AWG, панель, службы запуска и восстановления. Оригинальные файлы интерфейса сохраняются для удаления. Компилировать ничего не нужно.
+Engines, panel and recovery services are installed in `/data/awg-native`. Original interface files are backed up. No on-device compilation is required.
 
-**Обновление с 0.3.x:** повторите команду установки. Подключения, ключи и настройки сохранятся.
+To upgrade from 0.3.x, repeat installation; connections, keys and settings are retained. For 0.2.x, save original configurations, remove the old integration using `uninstall.sh --purge` and remove associated UniFi profiles and policies before reinstalling.
 
-**Переход с 0.2.x:** автоматического переноса подключений нет. Сохраните исходные AWG-конфиги, удалите старую интеграцию через `uninstall.sh --purge` и связанные VPN-профили и политики UniFi. Затем установите 0.3.5 и добавьте подключения заново.
+## Usage
 
-## Использование
+1. Open UniFi using the gateway's local IP. The custom menu is not displayed through unifi.ui.com.
+2. Open **Settings → VPN → AmneziaWG Client**, select **Add connection** and upload an AWG 3.1 configuration.
+3. Select the new VPN profile in UniFi routing policies and enable Kill Switch.
+4. Optionally add a second connection and select it as the primary connection's backup.
 
-1. Откройте UniFi по локальному IP роутера. Через `unifi.ui.com` наше меню не отображается.
-2. Перейдите в **Settings → VPN → AmneziaWG Client**, нажмите **Добавить подключение** и загрузите нативный `.conf` **AmneziaWG 3.1**.
-3. В политиках UniFi выберите созданное подключение и включите **Kill Switch**.
-4. Если нужен резерв, добавьте ещё одно подключение и выберите его в настройках основного.
+The settings gear provides optional remote panel access with a separate password and an IP/subnet allowlist. It is disabled by default and uses a self-signed HTTPS certificate. A reachable address and port are required.
 
-Шестерёнка рядом с добавлением открывает настройки внешнего доступа: отдельный пароль и список разрешённых IP/подсетей. По умолчанию он выключен. Открывается только AWG-панель; для доступа извне нужен доступный адрес и порт. HTTPS использует самоподписанный сертификат.
+Configure client DNS in UniFi. The AWG file does not configure LAN DNS. Connectivity checks require 1.1.1.1 in AllowedIPs. IPv6 tunneling is unsupported.
 
-DNS для устройств задаётся в UniFi; из AWG-файла он в LAN не переносится. Проверка связи использует `1.1.1.1` — этот адрес должен входить в `AllowedIPs`. IPv6 через VPN не поддерживается.
+## Uninstallation
 
-## Удаление
-
-Сначала удалите или перенастройте связанные политики и VPN-профили в UniFi. Команды ниже выполняются по SSH на роутере от `root`.
+Remove or reassign associated UniFi policies and VPN profiles first. Run as root:
 
 ```sh
 sh /data/awg-native/uninstall.sh
 ```
 
-Конфиги и ключи останутся. Для полного удаления:
+Configurations and keys are retained. To remove them too:
 
 ```sh
 sh /data/awg-native/uninstall.sh --purge
 ```
 
-После удаления обновите страницу.
+Refresh the UniFi page afterward.
 
-Код, исходники движков и лицензии — в архиве `amnezia-unifi-v0.3.5-source.tar.gz` на [странице релиза](https://github.com/iskyneon/amnezia-unifi/releases/tag/v0.3.5).
+## Build
+
+Run `python3 src/build.py` from the repository root. Packages are written to `src/dist/`. Source code and bundled engine licenses are under `src/`. Release archives are available in GitHub Releases. Original integration attribution is retained in CITATION.cff.

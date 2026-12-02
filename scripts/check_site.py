@@ -65,7 +65,7 @@ for path, page in pages.items():
     relative = path.relative_to(DOCS).as_posix()
     page_url = BASE + (relative[:-10] if relative.endswith('index.html') else relative)
     if page.h1 != 1: ERRORS.append(f'{relative}: expected one h1')
-    if page.lang not in ('ru', 'en'): ERRORS.append(f'{relative}: invalid language')
+    if page.lang != 'en': ERRORS.append(f'{relative}: invalid language')
     if not page.title: ERRORS.append(f'{relative}: missing title')
     if not is_404:
         if page.canonical != [page_url]: ERRORS.append(f'{relative}: incorrect canonical {page.canonical}')
@@ -75,8 +75,7 @@ for path, page in pages.items():
         titles.add(page.title)
         if not page.metadata.get('description'): ERRORS.append(f'{relative}: missing description')
         if not page.schemas: ERRORS.append(f'{relative}: missing structured data')
-        if set(page.alternates) != {'ru', 'en', 'x-default'}: ERRORS.append(f'{relative}: missing language alternates')
-        if page.alternates.get(page.lang) != page_url: ERRORS.append(f'{relative}: missing self hreflang')
+        if page.alternates: ERRORS.append(f'{relative}: unexpected language alternates')
         if page.metadata.get('og:url') != page_url: ERRORS.append(f'{relative}: incorrect og:url')
         page.links.extend(page.alternates.values())
         page.links.append(page.metadata.get('og:image', ''))
@@ -101,7 +100,7 @@ for path, page in pages.items():
 sitemap = ET.parse(DOCS / 'sitemap.xml')
 locations = {node.text for node in sitemap.findall('.//{http://www.sitemaps.org/schemas/sitemap/0.9}loc')}
 if locations != canonicals: ERRORS.append('Sitemap does not match canonical pages')
-if len(canonicals) != len(CONFIG['pages']) * 2: ERRORS.append('Unexpected number of pages')
+if len(canonicals) != len(CONFIG['pages']): ERRORS.append('Unexpected number of pages')
 if not (DOCS / '.nojekyll').is_file(): ERRORS.append('Missing .nojekyll')
 if ERRORS:
     print('\n'.join(ERRORS))
