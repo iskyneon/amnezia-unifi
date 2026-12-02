@@ -130,7 +130,9 @@ function pbrJournalAfterRefresh(saved,list){
 // PBR_CORE_END
 function Policies({native,rows,onBusy,onRefresh,locked}){
   const [routes,setRoutes]=React.useState([]),[networks,setNetworks]=React.useState([]),[search,setSearch]=React.useState(''),[source,setSource]=React.useState(''),[selected,setSelected]=React.useState([]),[target,setTarget]=React.useState(''),[operation,setOperation]=React.useState('assign'),[preview,setPreview]=React.useState(null),[journal,setJournal]=React.useState(null),[message,setMessage]=React.useState(''),[busy,setBusy]=React.useState(false),[ready,setReady]=React.useState(false),[loading,setLoading]=React.useState(false);
-  const guard=React.useRef(false),csrf=React.useRef('');
+  const guard=React.useRef(false),csrf=React.useRef(''),feedbackRef=React.useRef(null);
+  const [reviewMessage,setReviewMessage]=React.useState('');
+  React.useEffect(()=>{if(preview||reviewMessage)feedbackRef.current?.scrollIntoView({block:'nearest',behavior:'smooth'})},[preview,reviewMessage]);
   let site='',siteError='';
   try{site=pbrSite(location.pathname,location.hash)}catch(e){siteError=e.message}
   const key='amnezia-unifi:pbr:v1:'+site;
@@ -143,7 +145,7 @@ function Policies({native,rows,onBusy,onRefresh,locked}){
     return value;
   }
   async function read(){if(!site)throw Error(siteError);return pbrUnwrap(await request(base))}
-  async function refresh(){if(guard.current)return;guard.current=true;setLoading(true);setReady(false);setMessage('Loading policies…');setPreview(null);try{
+  async function refresh(){if(guard.current)return;guard.current=true;setLoading(true);setReady(false);setReviewMessage('');setMessage('Loading policies…');setPreview(null);try{
     const list=await read();setRoutes(list);setSelected(old=>old.filter(id=>list.some(r=>r._id===id)));
     try{const response=await request('/proxy/network/api/s/'+encodeURIComponent(site)+'/rest/networkconf');if(Array.isArray(response?.data))setNetworks(response.data)}catch(e){setNetworks([])}
     const raw=localStorage.getItem(key);if(raw){const saved=JSON.parse(raw);if(saved.site!==site||!Array.isArray(saved.entries))throw Error('Invalid rollback journal');const remaining=pbrJournalAfterRefresh(saved,list);if(!remaining)localStorage.removeItem(key);setJournal(remaining)}else setJournal(null);
@@ -157,25 +159,25 @@ function Policies({native,rows,onBusy,onRefresh,locked}){
   const selectable=routes.filter(writable);
   const visible=routes.filter(r=>(!source||r.network_id===source)&&[r.description,r.name,networkName(r.network_id)].join(' ').toLowerCase().includes(search.toLowerCase()));
   const disabled=loading||busy||locked||!ready||!!preview;
-  const toggle=(id,checked)=>setSelected(old=>checked?[...new Set([...old,id])]:old.filter(x=>x!==id));
+  const toggle=(id,checked)=>{setReviewMessage('');setSelected(old=>checked?[...new Set([...old,id])]:old.filter(x=>x!==id))};
   const visibleWritable=visible.filter(writable);
   const selectVisible=()=>setSelected(old=>visibleWritable.every(r=>old.includes(r._id))?old.filter(id=>!visibleWritable.some(r=>r._id===id)):[...new Set([...old,...visibleWritable.map(r=>r._id)])]);
   const persist=j=>{localStorage.setItem(key,JSON.stringify(j));setJournal({...j,entries:j.entries.map(e=>({...e}))})};
   function prepare(){
-    setMessage('');
+    setMessage('');setReviewMessage('');
     try{
       if(operation==='assign'&&!destinations.some(n=>n._id===target))throw Error('Select an enabled VPN profile');
       if(journal)throw Error('Restore or explicitly discard the previous rollback journal first');
       if(selected.some(id=>!selectable.some(r=>r._id===id)))throw Error('Selection contains an unsupported or duplicate identifier');
       const entries=selectable.filter(r=>selected.includes(r._id)).map(before=>({before,after:pbrPlan(before,operation,target),status:'not attempted'})).filter(e=>!pbrEqual(e.before,e.after));
-      if(!entries.length)throw Error('No changes are required');
+      if(!entries.length){setReviewMessage(operation==='assign'?'All selected policies already use the selected VPN. Choose a different destination to reassign them.':'All selected policies already have the requested setting.');return}
       setPreview({site,operation,entries});
-    }catch(e){setMessage(e.message)}
+    }catch(e){setReviewMessage(e.message)}
   }
   async function apply(rollback=false){
     if(guard.current||locked)return;
     const j=rollback?journal:preview;if(!j||j.site!==site)return;
-    guard.current=true;setBusy(true);onBusy(true);setPreview(null);setMessage('');
+    guard.current=true;setBusy(true);onBusy(true);setPreview(null);setMessage('');setReviewMessage('Applying changes…');
     try{
       if(!rollback&&localStorage.getItem(key))throw Error('Another rollback journal exists; refresh first');
       const list=await read();
@@ -190,8 +192,8 @@ function Policies({native,rows,onBusy,onRefresh,locked}){
       if(!entries.every(e=>{const expected=rollback?e.before:e.after;const matches=updated.filter(r=>r._id===expected._id);return matches.length===1&&pbrEqual(matches[0],expected)}))throw Error('Final verification failed; rollback journal retained');
       localStorage.removeItem(key);setJournal(null);setRoutes(updated);
       const reset=pbrResetState();setSearch(reset.search);setSource(reset.source);setSelected(reset.selected);setTarget(reset.target);setOperation(reset.operation);setPreview(reset.preview);
-      setMessage(rollback?'Rollback verified.':'All selected changes applied and verified.');
-    }catch(e){setMessage('Stopped: '+e.message+'. Review the journal before retrying.')}
+      setReviewMessage(rollback?'Rollback verified.':'All selected changes applied and verified.');
+    }catch(e){setReviewMessage('Stopped: '+e.message+'. Review the journal before retrying.')}
     finally{try{setRoutes(await read())}catch(e){setReady(false)}try{await onRefresh()}catch(e){}setBusy(false);guard.current=false;onBusy(false)}
   }
   const btn=(label,fn,off=false,variant='default')=>h(NativeButton,{type:'button',variant,disabled:!!off,onClick:fn},label);
@@ -208,12 +210,13 @@ function Policies({native,rows,onBusy,onRefresh,locked}){
     !visible.length&&h('p',{className:'awg-muted'},ready?'No matching policies':'Policies unavailable or loading'),
     h('p',{className:'awg-small'},selected.length+' selected · '+(routes.length-selectable.length)+' read-only · selection includes hidden filtered rows'),
     h('div',{className:'awg-pbr-tools',style:{marginTop:12}},
-      h('label',null,h('span',{className:'awg-label'},'Action'),h('select',{value:operation,disabled,onChange:e=>setOperation(e.target.value)},[['assign','Reassign VPN'],['enable','Enable'],['disable','Disable'],['kill-on','Enable Kill Switch'],['kill-off','Disable Kill Switch']].map(([v,l])=>h('option',{key:v,value:v},l)))),
-      operation==='assign'&&h('label',null,h('span',{className:'awg-label'},'Destination VPN'),h('select',{value:target,disabled,onChange:e=>setTarget(e.target.value)},opts(destinations.map(n=>h('option',{key:n._id,value:n._id},n.name+(rows.some(r=>r.network?._id===n._id)?' (AmneziaWG)':''))),'Select VPN'))),
+      h('label',null,h('span',{className:'awg-label'},'Action'),h('select',{value:operation,disabled,onChange:e=>{setOperation(e.target.value);setReviewMessage('')}},[['assign','Reassign VPN'],['enable','Enable'],['disable','Disable'],['kill-on','Enable Kill Switch'],['kill-off','Disable Kill Switch']].map(([v,l])=>h('option',{key:v,value:v},l)))),
+      operation==='assign'&&h('label',null,h('span',{className:'awg-label'},'Destination VPN'),h('select',{value:target,disabled,onChange:e=>{setTarget(e.target.value);setReviewMessage('')}},opts(destinations.map(n=>h('option',{key:n._id,value:n._id},n.name+(rows.some(r=>r.network?._id===n._id)?' (AmneziaWG)':''))),'Select VPN'))),
       btn('Review changes',prepare,disabled||!selected.length||!!journal||(operation==='assign'&&!target),'primary')),
+    h('div',{ref:feedbackRef,role:'status'},reviewMessage&&h('p',{className:'awg-notice'},reviewMessage)),
     preview&&h('section',{className:'awg-section'},h('h3',null,'Confirm '+preview.entries.length+' changes'),h('p',null,'Traffic may be interrupted. Disabling a route or Kill Switch can send traffic outside the VPN. The full existing rule is retained except for the chosen field.'),
       h('ul',null,preview.entries.map(e=>h('li',{key:e.before._id},(e.before.description||e.before._id)+': '+(operation==='assign'?networkName(e.before.network_id)+' → '+networkName(e.after.network_id):operation)))),
-      h('div',{className:'awg-actions'},btn('Cancel',()=>setPreview(null),busy),btn('Apply changes',()=>apply(),busy||locked,'primary'))),
+      h('div',{className:'awg-actions'},btn('Cancel',()=>{setPreview(null);setReviewMessage('')},busy),btn('Apply changes',()=>apply(),busy||locked,'primary'))),
     journal&&h('section',{className:'awg-section'},h('h3',null,'Rollback journal'),h('p',{className:'awg-small'},'An incomplete or unverified batch is saved in this browser. Rollback stops if a rule has changed independently.'),
       h('ul',null,journal.entries.map(e=>h('li',{key:e.before._id},(e.before.description||e.before._id)+' — '+e.status))),
       h('div',{className:'awg-actions'},btn('Restore previous settings',()=>{if(window.confirm('Restore the policies in this journal?'))apply(true)},busy||locked||!ready,'primary'),btn('Discard journal',()=>{if(window.confirm('Discard rollback information without changing policies?')){localStorage.removeItem(key);setJournal(null)}},busy||locked))));
