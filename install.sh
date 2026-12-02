@@ -89,14 +89,14 @@ ui_note() {
     printf '  %s\n' "$1" >&3
 }
 
-ui_init install 0.4.0
-BASE=https://github.com/iskyneon/amnezia-unifi/releases/download/v0.4.0
-FILE=amnezia-unifi-v0.4.0.run
+ui_init install 0.4.1
+BASE=https://github.com/iskyneon/amnezia-unifi/releases/download/v0.4.1
+FILE=amnezia-unifi-v0.4.1.run
 AWG_UI_TEMP=$(mktemp -d /tmp/awg-download.XXXXXX)
 cd "$AWG_UI_TEMP"
 download_package() {
  curl -fsSL --connect-timeout 15 --max-time 300 "$BASE/$FILE" -o "$FILE"
- curl -fsSL --connect-timeout 15 --max-time 60 "$BASE/amnezia-unifi-v0.4.0.sha256" -o checksums
+ curl -fsSL --connect-timeout 15 --max-time 60 "$BASE/amnezia-unifi-v0.4.1.sha256" -o checksums
  sha256sum -c checksums
 }
 ui_run 'Downloading package' download_package

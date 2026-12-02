@@ -81,6 +81,15 @@ function pbrSite(path,hash){
   return match[1];
 }
 function pbrId(id){return typeof id==='string'&&/^[a-f0-9]{24}$/i.test(id)}
+function pbrUnwrap(value){
+  const list=Array.isArray(value)?value:Array.isArray(value?.data)?value.data:Array.isArray(value?.data?.data)?value.data.data:null;
+  if(!list)throw Error('Unrecognized traffic route response (keys: '+(value&&typeof value==='object'?Object.keys(value).join(', '):typeof value)+')');
+  if(list.some(r=>!pbrId(r?._id))||new Set(list.map(r=>r._id)).size!==list.length){
+    const sample=list.find(r=>!pbrId(r?._id))||list[0];
+    throw Error('Unsupported traffic route identifiers (fields: '+Object.keys(sample||{}).join(', ')+')');
+  }
+  return list;
+}
 function pbrPlan(route,operation,target){
   if(!pbrId(route?._id)||route.attr_no_edit||route.no_edit||!Array.isArray(route.target_devices)||typeof route.enabled!=='boolean'||typeof route.kill_switch_enabled!=='boolean'||!['INTERNET','DOMAIN','IP','REGION'].includes(route.matching_target))throw Error('Unsupported or protected policy: '+(route?.description||route?._id||'unknown'));
   const next={...route};
@@ -111,7 +120,7 @@ async function pbrRun({entries,read,write,persist,rollback=false}){
 }
 // PBR_CORE_END
 function Policies({native,rows,onBusy,onRefresh,locked}){
-  const [routes,setRoutes]=React.useState([]),[networks,setNetworks]=React.useState([]),[search,setSearch]=React.useState(''),[source,setSource]=React.useState(''),[selected,setSelected]=React.useState([]),[target,setTarget]=React.useState(''),[operation,setOperation]=React.useState('assign'),[preview,setPreview]=React.useState(null),[journal,setJournal]=React.useState(null),[message,setMessage]=React.useState(''),[busy,setBusy]=React.useState(false),[ready,setReady]=React.useState(false);
+  const [routes,setRoutes]=React.useState([]),[networks,setNetworks]=React.useState([]),[search,setSearch]=React.useState(''),[source,setSource]=React.useState(''),[selected,setSelected]=React.useState([]),[target,setTarget]=React.useState(''),[operation,setOperation]=React.useState('assign'),[preview,setPreview]=React.useState(null),[journal,setJournal]=React.useState(null),[message,setMessage]=React.useState(''),[busy,setBusy]=React.useState(false),[ready,setReady]=React.useState(false),[loading,setLoading]=React.useState(false);
   const guard=React.useRef(false),csrf=React.useRef('');
   let site='',siteError='';
   try{site=pbrSite(location.pathname,location.hash)}catch(e){siteError=e.message}
@@ -124,19 +133,19 @@ function Policies({native,rows,onBusy,onRefresh,locked}){
     const value=await r.json();if(value?.meta?.rc==='error')throw Error('UniFi rejected the request');
     return value;
   }
-  async function read(){if(!site)throw Error(siteError);const value=await request(base);if(!Array.isArray(value)||value.some(r=>!pbrId(r?._id))||new Set(value.map(r=>r._id)).size!==value.length)throw Error('Unrecognized traffic route response');return value}
-  async function refresh(){setReady(false);setMessage('');setPreview(null);try{
+  async function read(){if(!site)throw Error(siteError);return pbrUnwrap(await request(base))}
+  async function refresh(){if(guard.current)return;guard.current=true;setLoading(true);setReady(false);setMessage('Loading policies…');setPreview(null);try{
     const list=await read();setRoutes(list);setSelected(old=>old.filter(id=>list.some(r=>r._id===id)));
     try{const response=await request('/proxy/network/api/s/'+encodeURIComponent(site)+'/rest/networkconf');if(Array.isArray(response?.data))setNetworks(response.data)}catch(e){setNetworks([])}
     const raw=localStorage.getItem(key);if(raw){const saved=JSON.parse(raw);if(saved.site!==site||!Array.isArray(saved.entries))throw Error('Invalid rollback journal');setJournal(saved)}else setJournal(null);
-    setReady(true);
-  }catch(e){setMessage(e.message)}}
+    setReady(true);setMessage('Loaded '+list.length+' policies');
+  }catch(e){setMessage(e.message)}finally{setLoading(false);guard.current=false}}
   React.useEffect(()=>{refresh()},[site]);
   const allNetworks=[...networks,...(native||[])];
   const networkName=id=>allNetworks.find(n=>n._id===id)?.name||id||'Default / unknown';
-  const destinations=(native||[]).filter(n=>pbrId(n._id)&&n.enabled===true&&n.purpose==='vpn-client');
+  const destinations=[...new Map(allNetworks.map(n=>[n._id,n])).values()].filter(n=>pbrId(n._id)&&n.enabled===true&&(n.purpose==='vpn-client'||rows.some(r=>r.network?._id===n._id)));
   const visible=routes.filter(r=>(!source||r.network_id===source)&&[r.description,r.name,networkName(r.network_id)].join(' ').toLowerCase().includes(search.toLowerCase()));
-  const disabled=busy||locked||!ready||!!preview;
+  const disabled=loading||busy||locked||!ready||!!preview;
   const toggle=(id,checked)=>setSelected(old=>checked?[...new Set([...old,id])]:old.filter(x=>x!==id));
   const selectVisible=()=>setSelected(old=>visible.every(r=>old.includes(r._id))?old.filter(id=>!visible.some(r=>r._id===id)):[...new Set([...old,...visible.map(r=>r._id)])]);
   const persist=j=>{localStorage.setItem(key,JSON.stringify(j));setJournal({...j,entries:j.entries.map(e=>({...e}))})};
@@ -176,7 +185,7 @@ function Policies({native,rows,onBusy,onRefresh,locked}){
     h('div',{className:'awg-pbr-tools',style:{marginTop:12}},
       h('label',null,h('span',{className:'awg-label'},'Search'),h('input',{type:'text',value:search,disabled:disabled,onChange:e=>setSearch(e.target.value),placeholder:'Search policies'})),
       h('label',null,h('span',{className:'awg-label'},'Current interface'),h('select',{value:source,disabled,onChange:e=>setSource(e.target.value)},opts([...new Set(routes.map(r=>r.network_id).filter(Boolean))].map(id=>h('option',{key:id,value:id},networkName(id))),'All interfaces'))),
-      btn('Refresh',refresh,busy||locked||!!preview)),
+      btn(loading?'Refreshing…':'Refresh',refresh,loading||busy||locked||!!preview)),
     message&&h('p',{className:'awg-notice',role:'status'},message),
     h('div',{className:'awg-pbr-scroll'},h('table',null,h('thead',null,h('tr',null,h('th',null,h('input',{type:'checkbox','aria-label':'Select visible policies',checked:visible.length>0&&visible.every(r=>selected.includes(r._id)),disabled:disabled||!visible.length,onChange:selectVisible})),['Policy','Interface','Status','Kill Switch'].map(label=>h('th',{key:label},label)))),
       h('tbody',null,visible.map(r=>h('tr',{key:r._id},h('td',null,h('input',{type:'checkbox','aria-label':'Select '+(r.description||r._id),checked:selected.includes(r._id),disabled,onChange:e=>toggle(r._id,e.target.checked)})),h('td',null,r.description||r.name||r._id),h('td',null,networkName(r.network_id)),h('td',null,r.enabled?'Enabled':'Disabled'),h('td',null,r.kill_switch_enabled?'On':'Off')))))),

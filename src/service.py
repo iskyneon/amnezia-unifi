@@ -502,7 +502,7 @@ class API(BaseHTTPRequestHandler):
         if self.path not in ('/state', '/status'):
             return self.reply({'error': 'Not found'}, 404)
         # Immutable snapshots of scalar fields; never include configs or keys.
-        return self.reply({'version': '0.4.0', 'limit': MAX_CONNECTIONS, 'error': MANAGER.error,
+        return self.reply({'version': '0.4.1', 'limit': MAX_CONNECTIONS, 'error': MANAGER.error,
                            'connections': [c.public() for c in list(MANAGER.items.values())], 'events': list(MANAGER.events)})
 
     def do_POST(self):

@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync('src/panel-module.js','utf8').split('// PBR_CORE_BEGIN')[1].split('// PBR_CORE_END')[0];
-const core=vm.runInNewContext(source+'\n({pbrEqual,pbrSite,pbrPlan,pbrRun})');
+const core=vm.runInNewContext(source+'\n({pbrEqual,pbrSite,pbrPlan,pbrRun,pbrUnwrap})');
 const id='a'.repeat(24),src='b'.repeat(24),dst='c'.repeat(24);
 const route={_id:id,description:'Test',network_id:src,enabled:true,kill_switch_enabled:true,matching_target:'DOMAIN',target_devices:[{type:'ALL_CLIENTS'}],domains:[{domain:'example.org'}],next_hop:'',unknown:42};
 test('site resolution is explicit',()=>{assert.equal(core.pbrSite('/network/default/settings/vpn/amnezia',''),'default');assert.equal(core.pbrSite('/network/','#/office/settings/vpn/amnezia'),'office');assert.throws(()=>core.pbrSite('/network/',''))});
@@ -9,3 +9,5 @@ test('toggle preserves routing',()=>{assert.ok(core.pbrEqual(core.pbrPlan(route,
 test('apply and rollback read back the full object',async()=>{let current=route;const entry={before:route,after:core.pbrPlan(route,'assign',dst)};const io={entries:[entry],read:async()=>[current],write:async r=>{current=r},persist:()=>{}};await core.pbrRun(io);assert.equal(entry.status,'applied');await core.pbrRun({...io,rollback:true});assert.equal(entry.status,'restored');assert.ok(core.pbrEqual(current,route))});
 test('conflict prevents write',async()=>{let writes=0;const entry={before:route,after:core.pbrPlan(route,'assign',dst)};await assert.rejects(core.pbrRun({entries:[entry],read:async()=>[{...route,enabled:false}],write:async()=>{writes++},persist:()=>{}}));assert.equal(writes,0);assert.equal(entry.status,'conflict')});
 test('failed write retains unverified journal and stops batch',async()=>{const entry={before:route,after:core.pbrPlan(route,'assign',dst)},second={...entry,status:'not attempted'};let writes=0;await assert.rejects(core.pbrRun({entries:[entry,second],read:async()=>[route],write:async()=>{writes++;throw Error('failure')},persist:()=>{}}));assert.equal(entry.status,'unverified');assert.equal(second.status,'not attempted');assert.equal(writes,1)});
+
+test('accepts raw and wrapped traffic route arrays',()=>{for(const x of [[route],{data:[route]},{data:{data:[route]}}])assert.ok(core.pbrEqual(core.pbrUnwrap(x),[route]));assert.throws(()=>core.pbrUnwrap({unexpected:[]}));assert.throws(()=>core.pbrUnwrap({data:[{id:'wrong'}]}))});
