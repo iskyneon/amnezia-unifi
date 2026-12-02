@@ -2,8 +2,6 @@
 
 AmneziaWG 3.1 integration with the native UniFi VPN interface. Create up to four connections, assign UniFi routing policies, configure failover and view traffic statistics, availability history and events.
 
-> Integration version: **0.3.6**. Requires a native AmneziaWG **3.1** .conf file. The protocol and integration versions are separate.
-
 A native local WireGuard profile is automatically created when an AWG configuration is imported. Select this profile in UniFi routing policies. Failover does not require changing policies.
 
 This independent experimental integration is not affiliated with Ubiquiti. Installation modifies UniFi files. Back up your gateway and retain root SSH access.
