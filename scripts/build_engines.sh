@@ -14,7 +14,9 @@ mkdir -p "$root/src/bin" "$root/src/source"
 (
   cd "$work/go"
   go mod verify
-  CGO_ENABLED=0 go test ./...
+  # Outline SDK's DNS helper requires CGO for the full upstream test suite.
+  CGO_ENABLED=1 go test ./...
+  # The standalone gateway executable must remain independent of host libc.
   CGO_ENABLED=0 GOOS=linux GOARCH=arm64 make
 )
 (
