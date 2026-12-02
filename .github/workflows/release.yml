@@ -1,0 +1,28 @@
+name: Build and publish amnezia-unifi
+
+on:
+  push:
+    paths:
+      - '.github/workflows/release.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build distribution
+        run: |
+          python3 src/build.py
+          cd src/dist
+          sha256sum -c amnezia-unifi-v0.3.5.sha256
+          sh amnezia-unifi-v0.3.5.run --extract "$RUNNER_TEMP/awg-payload"
+          cmp install.sh ../../install.sh
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.3.5 src/dist/amnezia-unifi-v0.3.5.run src/dist/amnezia-unifi-v0.3.5-source.tar.gz src/dist/amnezia-unifi-v0.3.5.sha256 --target "$GITHUB_SHA" --title "amnezia-unifi v0.3.5" --notes "Initial release of the iskyneon distribution." --latest
