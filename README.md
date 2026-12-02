@@ -231,8 +231,6 @@ Refresh the UniFi page afterward.
 
 The [release workflow](.github/workflows/release.yml) builds ARM64 engines from upstream sources, runs source and dataplane tests, packages the installer and publishes checksums with the release.
 
-See [source documentation](src/README.md) for implementation details.
-
 ## Upstream
 
 - [amneziawg-go](https://github.com/amnezia-vpn/amneziawg-go)
