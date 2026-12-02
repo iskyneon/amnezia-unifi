@@ -73,4 +73,4 @@ jobs:
       - name: Publish release
         if: env.SKIP_RELEASE != 'true'
         run: |
-          gh release create "v$VERSION" "src/dist/amnezia-unifi-v$VERSION.run" "src/dist/amnezia-unifi-v$VERSION-source.tar.gz" "src/dist/amnezia-unifi-v$VERSION.sha256" src/bin/versions.json --target "$RELEASE_SHA" --title "Amnezia UniFi v$VERSION" --notes "Moved release and maintainer information into Settings > About, removed the dashboard footer, and rebuilt upstream ARM64 engines. See versions.json for exact upstream revisions." --latest
+          gh release create "v$VERSION" "src/dist/amnezia-unifi-v$VERSION.run" "src/dist/amnezia-unifi-v$VERSION-source.tar.gz" "src/dist/amnezia-unifi-v$VERSION.sha256" src/bin/versions.json --target "$RELEASE_SHA" --title "Amnezia UniFi v$VERSION" --notes "Compact native-style UniFi layout: reduced typography, card spacing, charts, controls and stability history. Settings About retained. Fresh upstream ARM64 engines and provenance included." --latest
