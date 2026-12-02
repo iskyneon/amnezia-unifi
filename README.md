@@ -1,6 +1,6 @@
 # Amnezia UniFi
 
-![Amnezia UniFi panel](assets/panel.png)
+![Amnezia UniFi panel](assets/panel.gif)
 
 **Native AmneziaWG 3.1 VPN client integration for UniFi gateways.**
 
