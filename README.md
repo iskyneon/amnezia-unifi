@@ -72,7 +72,3 @@ GitHub Actions builds amneziawg-go from the current upstream default branch and 
 Upstream: [amneziawg-go](https://github.com/amnezia-vpn/amneziawg-go) · [amneziawg-tools](https://github.com/amnezia-vpn/amneziawg-tools).
 
 To package the committed binaries locally: `python3 src/build.py`. Output is in src/dist. CI also runs Python unit tests, JavaScript and shell syntax checks, isolated Linux dataplane tests, documentation generation and installer extraction/checksum verification. Linux CI is not a substitute for testing on physical UniFi gateways.
-
-## Attribution and licensing
-
-Original integration: Roman Tselischev (DjGreeZ). Maintained fork: iskyneon. See the [citation page](https://iskyneon.github.io/amnezia-unifi/citation/) and the upstream source archives for component-specific licenses. Source availability alone does not establish a single license for the entire integration.
