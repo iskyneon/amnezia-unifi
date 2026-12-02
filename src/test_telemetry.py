@@ -56,8 +56,18 @@ class TelemetryTests(unittest.TestCase):
         value=self.c.public()['connections'][KEY]
         self.assertEqual(value['availability'],100)
         self.assertEqual(value['health_history'][-1][1],3)
+        self.assertEqual(value['display_history'][-1][1],2)
+        self.assertEqual(value['display_history'][-1][3],3)
         row.update(healthy=True)
         self.assertEqual(primary_health(row,self.now),1)
         self.assertEqual(primary_health(row,self.now+46),0)
+
+    def test_existing_service_history_is_preserved(self):
+        minute=int(self.now)//60-5
+        self.c.db.execute('INSERT INTO stability VALUES(?,?,?,?,?,?,?)',(KEY,minute,0,12,0,0,0))
+        self.c.db.commit()
+        self.sample(0,(3,100,200))
+        value=self.c.public()['connections'][KEY]
+        self.assertIn([minute*60,2,60,0],value['display_history'])
 
 if __name__=='__main__':unittest.main()

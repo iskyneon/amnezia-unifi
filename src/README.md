@@ -2,7 +2,7 @@
 
 AmneziaWG 3.1 client integration for UniFi gateways, with native VPN routing policies, up to four connections, failover, traffic statistics, availability history and recovery.
 
-**Integration release: 0.4.5** · **Protocol: AmneziaWG 3.1** · Linux ARM64 · IPv4
+**Integration release: 0.4.6** · **Protocol: AmneziaWG 3.1** · Linux ARM64 · IPv4
 
 ![Amnezia UniFi panel](https://raw.githubusercontent.com/iskyneon/amnezia-unifi/main/assets/panel.png)
 
@@ -55,7 +55,7 @@ Use a non-critical policy first. This feature uses the internal UniFi Network AP
 
 ## Health Check
 
-Configure the HTTPS check URL in Settings. Each enabled AWG tunnel is checked independently, including while its traffic is routed through a backup. The blue Failover status describes the selected exit; Health Check history shows primary tunnel health separately. Existing availability totals retain their service-availability meaning. New primary-health history starts after upgrading.
+Configure the HTTPS check URL in Settings. Each enabled AWG tunnel is checked independently, including while its traffic is routed through a backup. The blue Failover status describes the selected exit; Health Check history displays service availability, including blue Failover; hover to inspect independently measured primary tunnel health. Existing service history is retained. Existing availability totals retain their service-availability meaning. Primary-health tooltip details are available for observations recorded since 0.4.5.
 
 ## Architecture and recovery
 

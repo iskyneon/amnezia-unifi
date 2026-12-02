@@ -75,4 +75,4 @@ jobs:
       - name: Publish release
         if: env.SKIP_RELEASE != 'true'
         run: |
-          gh release create "v$VERSION" "src/dist/amnezia-unifi-v$VERSION.run" "src/dist/amnezia-unifi-v$VERSION-source.tar.gz" "src/dist/amnezia-unifi-v$VERSION.sha256" src/bin/versions.json --target "$RELEASE_SHA" --title "Amnezia UniFi v$VERSION" --notes "Configurable HTTPS Health Check, independent primary tunnel history during failover, and native blue Failover status. Existing routing behavior unchanged." --latest
+          gh release create "v$VERSION" "src/dist/amnezia-unifi-v$VERSION.run" "src/dist/amnezia-unifi-v$VERSION-source.tar.gz" "src/dist/amnezia-unifi-v$VERSION.sha256" src/bin/versions.json --target "$RELEASE_SHA" --title "Amnezia UniFi v$VERSION" --notes "Restore full Health Check service history with blue Failover intervals and independent primary health in tooltips. Existing telemetry data and VPN routing preserved." --latest

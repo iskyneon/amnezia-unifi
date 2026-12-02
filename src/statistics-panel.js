@@ -58,7 +58,7 @@ function History({row,history,start,end,onOpen}){
  return h('div',{className:'awg-history-row'},h('button',{type:'button',title:row.name,'aria-label':'Configure '+row.name,onClick:()=>onOpen(row)},h(Globe)),
  h('div',{className:'awg-history',tabIndex:0,'aria-label':row.name+' — health check',onMouseMove:point,onMouseLeave:()=>setHover(null),onFocus:()=>setHover(count-1),onBlur:()=>setHover(null),onKeyDown:e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();setHover(x=>Math.max(0,Math.min(count-1,(x??count-1)+(e.key==='ArrowLeft'?-1:1))))}}},
  h('svg',{viewBox:`0 0 ${count} 8`,preserveAspectRatio:'none','aria-hidden':true},runs.map((r,idx)=>h('rect',{key:idx,x:r.start,y:0,width:r.length,height:8,fill:phaseColors[r.phase],opacity:r.phase===0?.5:1}))),
- hover!==null&&h('div',{className:'awg-history-tooltip',style:{left:Math.min(80,Math.max(0,hover/count*100))+'%',transform:hover/count>.7?'translateX(-100%)':undefined}},h('strong',null,row.name+' · '+clock(start+hover*60)),phaseNames[data?.[1]||0],data&&h('div',{className:'awg-small'},'Observations per minute: '+data[2]+' s'))),
+ hover!==null&&h('div',{className:'awg-history-tooltip',style:{left:Math.min(80,Math.max(0,hover/count*100))+'%',transform:hover/count>.7?'translateX(-100%)':undefined}},h('strong',null,row.name+' · '+clock(start+hover*60)),phaseNames[data?.[1]||0],data&&h('div',{className:'awg-small'},'Primary tunnel: '+phaseNames[data[3]||0]),data&&h('div',{className:'awg-small'},'Observations per minute: '+data[2]+' s'))),
  h('button',{type:'button','aria-label':'Open '+row.name,onClick:()=>onOpen(row)},'›'));
 }
 function Statistics({rows,onOpen,theme,status}){
@@ -75,7 +75,7 @@ function Statistics({rows,onOpen,theme,status}){
  h('div',{className:'awg-card-foot'},h('span',{className:'awg-muted'},row.phase==='fallback'?'Via '+(exit?.name||'backup'):row.backup?'Backup: '+(rows.find(c=>c.id===row.backup)?.name||'—'):'No backup'),h('button',{type:'button',className:'awg-file',onClick:()=>onOpen(row)},'Policies: '+row.policyList.length)))})),
  h('section',{className:'awg-stability'},h('div',{className:'awg-stability-head'},h('h3',null,'Health Check'),h('div',{className:'awg-range'},[1,24].map(n=>h('button',{type:'button',key:n,'aria-pressed':n===hours,onClick:()=>setHours(n)},n+' h')))),
  h('div',{className:'awg-time-axis'},Array.from({length:7},(_,idx)=>h('span',{key:idx},idx===6?'Now':clock(start+(end-start)*idx/6)))),
- rows.map(row=>h(History,{key:row.id,row,history:data?.connections?.[row.network_id]?.health_history,start,end,onOpen})),
- h('div',{className:'awg-legend'},[1,3,4,0].map(p=>h('span',{key:p},h('b',{style:{background:phaseColors[p]}}),phaseNames[p]))),
- h('p',{className:'awg-small'},'Health Check shows each primary tunnel independently, even during failover. Speed updates every 5 seconds. Gray areas indicate missing measurements.')));
+ rows.map(row=>h(History,{key:row.id,row,history:data?.connections?.[row.network_id]?.display_history||data?.connections?.[row.network_id]?.history,start,end,onOpen})),
+ h('div',{className:'awg-legend'},[1,2,3,4,0].map(p=>h('span',{key:p},h('b',{style:{background:phaseColors[p]}}),phaseNames[p]))),
+ h('p',{className:'awg-small'},'Health Check shows service state, including blue Failover. Hover to see independent primary tunnel health. Speed updates every 5 seconds. Gray areas indicate missing measurements.')));
 }

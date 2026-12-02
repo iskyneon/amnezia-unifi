@@ -143,7 +143,11 @@ class Collector:
                     if pending_key == key and minute >= start:
                         health[minute] = [a+b for a,b in zip(health.get(minute, [0]*4), row)]
                 health_history = [[m*60, 3 if r[1] else 1 if r[0] else 4 if r[2] else 0, min(60,sum(r)*5)] for m,r in sorted(health.items())]
-                result[key] = {**current, 'history': history, 'health_history': health_history,
+                # Retain the actual routed service history, including pre-upgrade data.
+                # Add independently measured primary health as optional tooltip metadata.
+                primary_by_minute = {r[0]: r[1] for r in health_history}
+                display_history = [r + [primary_by_minute.get(r[0], 0)] for r in history]
+                result[key] = {**current, 'history': history, 'health_history': health_history, 'display_history': display_history,
                                'availability': round(up / total * 100, 2) if total else None,
                                'observed_seconds': known * 5}
             return {'updated': self.updated, 'start': start * 60, 'end': (start + 1440) * 60,

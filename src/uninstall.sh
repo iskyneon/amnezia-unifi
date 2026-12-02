@@ -2,7 +2,7 @@
 set -eu
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 . "$HERE/console.sh"
-ui_init uninstall 0.4.5
+ui_init uninstall 0.4.6
 
 check_uninstall() {
  [ "$(id -u)" = 0 ] || { echo 'Run the uninstaller as root over SSH on the gateway.'; exit 1; }
