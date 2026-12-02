@@ -63,8 +63,6 @@ const CSS=`
 [data-awg-panel] .awg-events li{display:flex;gap:18px;padding:15px 0;border-top:1px solid var(--awg-border)}
 [data-awg-panel] .awg-events time{opacity:.6;font-size:12px;white-space:nowrap}
 [data-awg-panel] .awg-policy{display:block;margin-bottom:8px}
-[data-awg-panel] .awg-footer{border-top:1px solid var(--awg-border);margin-top:28px;padding-top:16px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;opacity:.6}
-[data-awg-panel] .awg-footer a{color:inherit}
 @media(max-width:1500px){[data-awg-panel] .awg-grid.awg-editing{grid-template-columns:minmax(0,1fr)}[data-awg-panel] .awg-editing>.awg-list{display:none}[data-awg-panel] .awg-drawer{border:0;padding:0;max-width:560px}}
 @media(max-width:900px){[data-awg-panel]{padding:16px}[data-awg-panel] .awg-extra{display:none}}
 `;
@@ -176,7 +174,6 @@ function Panel(){
     h('div',{className:'awg-top'},h('div',null,h('h2',null,'AmneziaWG Client'),h('p',{className:'awg-muted'},'AmneziaWG connections and failover')),h('div',{className:'awg-top-actions'},button('Add connection',()=>{setTab('connections');open(null)},'primary',rows.length>=(snapshot?.limit||4)),h('button',{type:'button',className:'awg-gear',title:'Settings','aria-label':'AmneziaWG settings','aria-pressed':tab==='settings',disabled:!!busy,onClick:()=>{setTab(tab==='settings'?'connections':'settings');setForm(null)}},h('svg',{width:20,height:20,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.5,'aria-hidden':true},h('path',{d:'M9.5 3h5l.5 3 2 1.2 2.8-1 2.5 4.3L20 12l.3 2.4 2 2-2.5 4.3-2.8-1-2 1.2-.5 3h-5l-.5-3-2-1.2-2.8 1-2.5-4.3 2-2L4 12l-2.3-1.5 2.5-4.3 2.8 1L9 6z',transform:'translate(2 0) scale(.83)'}),h('circle',{cx:12,cy:12,r:3}))))),
     tab==='settings'?h('div',{className:'awg-tabs'},h('button',{type:'button',onClick:()=>setTab('connections')},'‹ Back to connections'),h('span',null,'Settings')):h('div',{className:'awg-tabs',role:'tablist','aria-label':'AmneziaWG'},['connections','events'].map(value=>h('button',{type:'button',role:'tab','aria-selected':tab===value,key:value,onClick:()=>{if(!busy){setTab(value);setForm(null);setConfirm(false)}}},value==='connections'?'Connections':'Events'))),
     (error||fetchError||snapshot?.error)&&h('div',{className:'awg-error',role:'alert'},error||fetchError||snapshot.error),busy&&h('div',{className:'awg-notice',role:'status'},busy),
-    tab==='settings'?h(Settings):tab==='connections'?h('div',{className:'awg-grid'+(form?' awg-editing':'')},list,editor):h('ul',{className:'awg-events'},(snapshot?.events||[]).length?snapshot.events.map((event,index)=>h('li',{key:index},h('time',null,new Date(event.time*1000).toLocaleTimeString()),h('div',null,event.name+': '+event.message))):h('li',null,'No events yet')),
-    h('footer',{className:'awg-footer'},h('span',null,'Experimental release 0.3.7 · IPv4'),h('a',{href:'https://github.com/iskyneon/amnezia-unifi',target:'_blank',rel:'noopener noreferrer'},'Maintained fork: iskyneon'))
+    tab==='settings'?h(Settings,{version:snapshot?.version}):tab==='connections'?h('div',{className:'awg-grid'+(form?' awg-editing':'')},list,editor):h('ul',{className:'awg-events'},(snapshot?.events||[]).length?snapshot.events.map((event,index)=>h('li',{key:index},h('time',null,new Date(event.time*1000).toLocaleTimeString()),h('div',null,event.name+': '+event.message))):h('li',null,'No events yet'))
   ));
 }

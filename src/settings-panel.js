@@ -1,7 +1,7 @@
 "use strict";
 i.d(t,{A:()=>Settings});
 const React=i(602086),h=React.createElement,Button=i(997872).A,Input=i(206725).A;
-function Settings(){
+function Settings({version}={}){
  const[state,setState]=React.useState(null),[form,setForm]=React.useState(null),[error,setError]=React.useState(''),[busy,setBusy]=React.useState(false),[saved,setSaved]=React.useState(false);
  const mounted=React.useRef(true);
  const fields=s=>({...s,allow:s.allow.join('\n'),password:'',repeat:''});
@@ -20,7 +20,8 @@ function Settings(){
   try{const s=await api({...form,allow:form.allow.split(/[\s,;]+/).filter(Boolean)});setState(s);setForm(fields(s));setSaved(true)}catch(e){setError(e.message)}finally{setBusy(false)}
  }
  const input=(key,label,type='text',placeholder='')=>h(Input,{label,type,placeholder,value:String(form[key]),variant:'secondary',width:'100%',disabled:busy,autoComplete:type==='password'?'new-password':'off',onChange:e=>edit(key,e.target.value)});
- if(!form)return h('p',{className:'awg-muted'},error||'Loading settings…');
+ const about=h('section',{className:'awg-section',style:{marginTop:24}},h('h3',null,'About'),h('p',{className:'awg-muted',style:{marginTop:8}},'AmneziaWG Client'),h('p',{style:{marginTop:12}},'Release: '+(version||'Unavailable')),h('p',{style:{marginTop:6}},'Release channel: Experimental · IPv4'),h('p',{style:{marginTop:6}},'Maintained fork: iskyneon'),h('p',{style:{marginTop:12}},h('a',{href:'https://github.com/iskyneon/amnezia-unifi',target:'_blank',rel:'noopener noreferrer',className:'awg-file'},'GitHub repository ↗')));
+ if(!form)return h('div',{className:'awg-access',style:{maxWidth:760}},h('p',{className:'awg-muted'},error||'Loading settings…'),about);
  return h('div',{className:'awg-access',style:{maxWidth:760}},
   h('style',null,'[data-awg-panel] .awg-access textarea{font:inherit;width:100%;min-height:100px;padding:10px;border:1px solid var(--awg-border);border-radius:5px;background:var(--awg-bg);color:inherit}[data-awg-panel] .awg-access-fields{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px}@media(max-width:900px){[data-awg-panel] .awg-access-fields{grid-template-columns:1fr}}'),
   h('h3',null,'Remote access'),h('p',{className:'awg-muted'},'A separate HTTPS address for AmneziaWG management. Sign in with the panel password.'),
@@ -39,6 +40,7 @@ function Settings(){
    !state.addresses.some(a=>a.public)&&h('p',{className:'awg-small'},'No public IPv4 address was found on the gateway. If behind another router, forward the selected TCP port. Direct access does not work with CGNAT.'),
    h('p',{className:'awg-small'},'The panel uses its own certificate; the browser will display a trust warning. Verify the fingerprint before signing in. The panel address changes when the public IP changes.'),
    h('details',null,h('summary',null,'Certificate and local network testing'),h('p',{className:'awg-small',style:{overflowWrap:'anywhere'}},'SHA-256: '+state.fingerprint),state.addresses.filter(a=>a.interface.startsWith('br')).map(a=>h('p',{className:'awg-small',key:a.ip},'https://'+a.ip+':'+state.port+'/')))),
-  h('p',{className:'awg-small',style:{marginTop:18}},'Remote access settings can only be changed here in the local UniFi interface. Removing the panel also removes its external port and access rules.')
+  h('p',{className:'awg-small',style:{marginTop:18}},'Remote access settings can only be changed here in the local UniFi interface. Removing the panel also removes its external port and access rules.'),
+  about
  );
 }
