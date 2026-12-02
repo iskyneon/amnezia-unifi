@@ -13,14 +13,14 @@ Manage up to four VPN connections, assign native UniFi routing policies, configu
 
 ---
 
-## Compatibility
+## Compatibility (tested)
 
 | Gateway | UniFi OS | Network |
 | --- | --- | --- |
 | UCG Ultra | 5.1.33 | 10.6.101 |
 | UDR7 | 5.1.34 | 10.6.109 |
 | UDM | 5.1.33 | 10.6.101 |
-| UDM Pro | 5.1.34 / 6.0.17 | 10.6.109 / 11.0.99 |
+| UDM Pro | 5.1.34<br>6.0.17 | 10.6.109<br>11.0.99 |
 | UDM Pro Max | 6.0.17 | 11.0.99 |
 
 
