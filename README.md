@@ -4,8 +4,6 @@
 
 **Native AmneziaWG 3.1 VPN client integration for UniFi gateways.**
 
-**Integration version: 0.4.5**
-
 Manage up to four VPN connections, assign native UniFi routing policies, configure automatic failover, and monitor traffic statistics, availability history and recovery.
 
 [![release](https://img.shields.io/github/v/release/iskyneon/amnezia-unifi?label=release&color=blue)](https://github.com/iskyneon/amnezia-unifi/releases/latest)
