@@ -11,9 +11,42 @@ Manage up to four VPN connections, assign native UniFi routing policies, configu
 ![platform](https://img.shields.io/badge/platform-UniFi%20OS-informational)
 ![architecture](https://img.shields.io/badge/architecture-ARM64-informational)
 
+
 ---
 
-## Compatibility (tested)
+## Contents
+
+- [Features](#features)
+- [Compatibility](#compatibility)
+- [Quick start](#quick-start)
+- [Management interface](#management-interface)
+- [Failover and Health Check](#failover-and-health-check)
+- [Policy-based routing](#policy-based-routing)
+- [Architecture](#architecture)
+- [Remote access](#remote-access)
+- [Maintenance and recovery](#maintenance-and-recovery)
+- [Troubleshooting](#troubleshooting)
+- [Uninstall](#uninstall)
+- [Building and testing](#building-and-testing)
+- [Upstream](#upstream)
+
+## Features
+
+| Area | Capabilities |
+| --- | --- |
+| **UniFi integration** | Dedicated AmneziaWG Client section in the local VPN settings |
+| **VPN connections** | Up to four active VPN clients; import native AWG 3.1 configurations |
+| **Failover** | Independent tunnel checks, automatic backup selection, automatic or manual return to primary |
+| **Health Check** | Configurable HTTPS endpoint and independent tunnel availability history |
+| **Policy management** | Search, filter and bulk reassign native PBR rules; enable or disable rules and Kill Switch |
+| **Traffic monitoring** | Public IP, live upload/download rates, monthly traffic and availability |
+| **Events** | Connection, failover and recovery events |
+| **Remote access** | Optional standalone HTTPS management panel with separate authentication |
+| **Persistence** | Gateway-local configuration, UI asset backups and automatic recovery services |
+
+## Compatibility
+
+Tested reference combinations:
 
 | Gateway | UniFi OS | Network |
 | --- | --- | --- |
@@ -23,60 +56,135 @@ Manage up to four VPN connections, assign native UniFi routing policies, configu
 | UDM Pro | 5.1.34<br>6.0.17 | 10.6.109<br>11.0.99 |
 | UDM Pro Max | 6.0.17 | 11.0.99 |
 
+**Requirements:** ARM64 UniFi gateway, root SSH access, supported UniFi OS and Network assets, and an available VPN client slot.
 
-These are reference combinations, not a guarantee of compatibility for every build. The installer checks the actual Network and OS interface assets. Use the local gateway IP, not unifi.ui.com. Back up the gateway, retain root SSH access and avoid unattended OS/Network upgrades until verified. This is an independent experimental integration, not an official Ubiquiti product.
+> [!IMPORTANT]
+> This is an independent experimental integration, not an official Ubiquiti product. Compatibility is checked against the installed UI assets. Back up the gateway before installing, retain SSH access and avoid unattended firmware or Network upgrades until verified.
 
-## Install or upgrade
+## Quick start
+
+### Install or upgrade
 
 Run as root over SSH:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/iskyneon/amnezia-unifi/main/install.sh -o /tmp/awg-install.sh
+curl -fsSL "https://raw.githubusercontent.com/iskyneon/amnezia-unifi/main/install.sh?nocache=$(date +%s)" -o /tmp/awg-install.sh
 sh /tmp/awg-install.sh
 ```
 
-The downloader selects the version-specific release installer and verifies its SHA-256 checksum. No compiler is required on the gateway. Installed files are under /data/awg-native; original UI assets are backed up.
-## Configure
+The downloader selects the version-specific release installer and verifies its SHA-256 checksum. No compiler is required on the gateway. See [Releases](https://github.com/iskyneon/amnezia-unifi/releases) for published builds.
 
-1. Export a native AWG 3.1 .conf from your server or provider.
-2. Open the local UniFi Network interface: Settings → VPN → AmneziaWG Client.
-3. Add a connection and import its configuration.
-4. Assign the automatically created native WireGuard profile to UniFi routing policies and enable Kill Switch.
-5. Optionally add a separate connection with its own key and select it as backup.
+### Configure a connection
 
-Failover retains the native routing profile. Connectivity checks require the configured HTTPS endpoint to be reachable through the tunnel (default: 1.1.1.1). Configure client DNS in UniFi; the imported file does not configure LAN DNS. IPv6 tunneling is not supported. The four active-client limit includes other UniFi VPN clients.
+1. Export an AmneziaWG 3.1 `.conf` file from your VPN server or provider.
+2. Open the **local gateway address** in your browser and navigate to **Settings → VPN → AmneziaWG Client**.
+3. Select **Add connection**, enter a name and import the configuration.
+4. Assign the automatically created native WireGuard profile to UniFi routing policies and enable Kill Switch where appropriate.
+5. Optionally add a second connection with its own client key and select it as the backup.
 
-## Bulk policy management (experimental)
+The four active-client limit includes other native UniFi VPN clients. Client DNS must be configured in UniFi; importing a VPN configuration does not configure LAN DNS. IPv6 tunneling is not supported.
 
-Open **Settings → VPN → AmneziaWG Client → Policies** in the local UniFi interface.
+## Management interface
 
-- Search and filter native Policy-Based Routing rules by their current interface, then select individual or all visible rules.
-- Reassign selected rules to an existing enabled VPN profile (including AmneziaWG), or explicitly enable/disable policies or their Kill Switch.
-- Review the exact changes before applying. Existing destinations, device selectors and other rule fields are preserved.
-- Each change is verified by reading the rule back. Processing stops on the first failure or conflicting edit.
-- Successful batches are verified, then their rollback journal is cleared and the policy list resets to its initial view with current assignments. Incomplete or unverified batches retain a browser-local rollback journal for the active site. Restore or explicitly discard it before another batch. Clearing browser storage removes rollback information. A batch is not atomic.
-- Reassignment of rules with explicit next hops or additional interface fields is deliberately blocked. WAN destinations are not offered in this version.
+| Section | Purpose |
+| --- | --- |
+| **Connections** | Create, edit and manage VPN profiles; view current status, public IP, traffic, speed, backup selection and Health Check history |
+| **Policies** | View native routing rules, filter by interface and apply verified bulk changes |
+| **Events** | Inspect connection and failover events |
+| **Settings** | Configure the Health Check URL and optional remote access; view release information |
 
-Use a non-critical policy first. This feature uses the internal UniFi Network API and has not yet been validated on physical Network 10/11 gateways. Disabling a route or Kill Switch can send traffic outside the VPN. The remote standalone panel does not expose policy editing.
+The product tour above uses illustrative data.
 
-## Health Check
+## Failover and Health Check
 
-Configure the HTTPS check URL in Settings. Each enabled AWG tunnel is checked independently, including while its traffic is routed through a backup. The blue Failover status describes the selected exit; Health Check history shows primary tunnel health separately. Existing availability totals retain their service-availability meaning. New primary-health history starts after upgrading.
+A backup connection provides an alternative tunnel for traffic assigned to the primary profile. Failover switches the actual exit inside the AWG routing namespace, without rewriting the native UniFi PBR assignments.
 
-## Architecture and recovery
+| Setting | Behavior |
+| --- | --- |
+| Check endpoint | Configurable HTTPS URL in Settings; default `https://1.1.1.1/cdn-cgi/trace` |
+| Check interval | 10 seconds after the previous check completes |
+| Failover threshold | Two consecutive failed checks |
+| Automatic return | Three consecutive successful checks when enabled |
+| No available exit | Traffic directed to the unavailable AWG ingress is blackholed |
 
-The native WireGuard profile connects to a local adapter; the AWG userspace engine runs in an isolated network namespace. The integration manages the engine, routing, panel, statistics and failover. Recovery services restore supported integration assets after disruption. Remote panel access is optional and disabled by default; it uses separate authentication, an IP/subnet allowlist and self-signed HTTPS. A reachable address and port are required.
+Each enabled tunnel is checked independently, including while its traffic is routed through a backup. The check endpoint must be reachable through the tunnel.
 
-If the menu is missing, use the local console address, refresh browser assets and check compatibility before reinstalling. Useful diagnostics:
+**Blue Failover** identifies the active backup exit; Health Check history shows the health of the primary tunnel independently. Service availability includes time served by the backup. Independent primary-health history starts accumulating after upgrading to a release that supports it.
+
+Failover runs on the gateway and does not require an open browser. Existing sessions may be interrupted when the public exit changes. A successful tunnel probe does not by itself prove end-to-end connectivity for every LAN client.
+
+## Policy-based routing
+
+Open **Settings → VPN → AmneziaWG Client → Policies**.
+
+1. Search for rules or filter by their current interface.
+2. Select individual rules or all visible rules.
+3. Choose an action: **Reassign VPN**, **Enable**, **Disable**, **Enable Kill Switch** or **Disable Kill Switch**.
+4. Select the destination VPN if required, then click **Review changes**.
+5. Verify the proposed changes and select **Apply changes**.
+
+The integration retains existing rule fields except for the selected change and verifies each update by reading it back. Successful batches clear their rollback journal and reload current assignments. Incomplete or unverified batches retain a browser-local recovery journal; restore or explicitly discard it before starting another batch.
+
+> [!CAUTION]
+> Bulk policy editing is experimental and not atomic. Test with a non-critical rule first. Disabling rules or Kill Switch can send traffic outside the VPN. Explicit next-hop rules and unsupported interface fields are protected; WAN destinations are not offered. Policy editing is available only in the local UniFi interface.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    LAN[LAN clients] --> PBR[UniFi routing policies]
+    PBR --> WG[Native WireGuard profile]
+    WG --> Adapter[Local WG adapter]
+    subgraph AWG[Isolated AWG namespace]
+        Adapter --> Route[Exit selection]
+        Route --> Primary[Primary AWG tunnel]
+        Route -. Failover .-> Backup[Backup AWG tunnel]
+    end
+    Primary --> Internet[Internet]
+    Backup --> Internet
+    UI[UniFi Network panel] -. management .-> Service[AWG service]
+    Service -. health checks and routing .-> Route
+```
+
+UniFi owns the native VPN profiles and routing policies. The integration manages the userspace AWG engine, local adapter, routing, health checks, statistics and failover. Configuration and operational data are stored on the gateway.
+
+## Remote access
+
+Optional standalone HTTPS access is disabled by default. Configure it under **Settings → Remote access** in the local UniFi interface.
+
+- Separate panel password and configurable HTTPS port.
+- Optional IP/subnet allowlist.
+- Connection management, traffic statistics and events.
+- Self-signed HTTPS certificate; verify its fingerprint before signing in.
+
+A reachable address and port are required. Remote access does not expose bulk policy editing. Restrict access to trusted networks whenever possible.
+
+## Maintenance and recovery
+
+| Component | Location |
+| --- | --- |
+| Installation and configuration | `/data/awg-native/` |
+| AWG binaries | `/data/awg-native/bin/` |
+| Health Check configuration | `/data/awg-native/health-check.json` |
+| Statistics database | `/data/awg-native/telemetry.sqlite` |
+| VPN service | `awg-native.service` |
+| Panel service | `awg-native-panel.service` |
+| Recovery timer | `awg-native-recover.timer` |
+
+Recovery services restore supported integration assets after disruption. Keep separate backups of gateway configuration and private VPN configuration files. Automatic recovery does not guarantee compatibility with new firmware builds.
+
+## Troubleshooting
+
+If the menu is missing, use the local console address rather than `unifi.ui.com`, refresh browser assets and check compatibility before reinstalling.
 
 ```sh
-systemctl status awg-native-panel.service awg-native-recover.timer
-journalctl -u awg-native-panel.service -u awg-native-recover.service -n 100 --no-pager
+systemctl status awg-native.service awg-native-panel.service awg-native-recover.timer
+journalctl -u awg-native.service -u awg-native-panel.service -u awg-native-recover.service -n 100 --no-pager
 /data/awg-native/bin/awg --version
 /data/awg-native/bin/amneziawg-go --version
 ```
 
-Redact private keys and credentials before reporting issues.
+If an installation reports an older version, download the installer directly from the desired release tag. Report the gateway model, UniFi OS version, Network version and integration release in [Issues](https://github.com/iskyneon/amnezia-unifi/issues). Redact private keys, credentials and sensitive configuration before sharing logs.
 
 ## Uninstall
 
@@ -86,7 +194,19 @@ Remove or reassign associated routing policies and VPN profiles first.
 sh /data/awg-native/uninstall.sh
 ```
 
-To remove retained configurations and keys as well, use `sh /data/awg-native/uninstall.sh --purge`. Refresh the UniFi page afterward.
+To also remove retained configurations and keys:
+
+```sh
+sh /data/awg-native/uninstall.sh --purge
+```
+
+Refresh the UniFi page afterward.
+
+## Building and testing
+
+The [release workflow](.github/workflows/release.yml) builds ARM64 engines from upstream sources, runs source and dataplane tests, packages the installer and publishes checksums with the release.
+
+See [source documentation](src/README.md) for implementation details.
 
 ## Upstream
 
