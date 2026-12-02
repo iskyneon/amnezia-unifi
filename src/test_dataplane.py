@@ -52,7 +52,13 @@ try:
         s.run('ip','-n',srv_ns,'addr','add','198.18.0.1/32','dev',iface)
         s.run('ip','-n',srv_ns,'link','set',iface,'mtu','1280','up')
         s.run('ip','-n',srv_ns,'route','add','198.18.0.2/32','dev',iface)
-        c=s.Connection(manager,ident,{'name':'test '+ident,'backup':'','auto_return':True});c.initialize();manager.items[ident]=c;c.ensure()
+        c=s.Connection(manager,ident,{'name':'test '+ident,'backup':'','auto_return':True});c.initialize();manager.items[ident]=c
+        # Stock Linux wg does not support UniFi's ListenIP extension.
+        # Only adapt the isolated test configuration; production keeps loopback binding.
+        bridge_conf = c.path / 'bridge.conf'
+        s.save(bridge_conf, ''.join(line for line in bridge_conf.read_text().splitlines(keepends=True)
+                                    if not line.startswith('ListenIP = ')))
+        c.ensure()
         text='[Interface]\nPrivateKey = '+client_private+'\nAddress = 198.18.0.2/32\n'+params+'[Peer]\nPublicKey = '+public+'\nEndpoint = 127.0.0.1:'+str(port)+'\nAllowedIPs = 0.0.0.0/0\nPersistentKeepalive = 1\n'
         c.start(text);c.enabled=True;c.healthy=True;c.route(ident)
         assert ping(s.NS,c.out),'Direct AWG probe failed for '+ident
