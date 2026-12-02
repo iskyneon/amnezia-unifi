@@ -31,7 +31,7 @@ MUTATION = threading.RLock()
 def run(*args, input=None, timeout=15, check=True):
     result = subprocess.run(args, input=input, text=True, capture_output=True, timeout=timeout)
     if check and result.returncode:
-        raise RuntimeError('Не удалось выполнить ' + Path(args[0]).name)
+        raise RuntimeError('Failed to execute ' + Path(args[0]).name)
     return result.stdout
 
 
@@ -51,7 +51,7 @@ def save(path, text):
 
 def validate_name(value):
     if not isinstance(value, str) or not 1 <= len(value.strip()) <= 64 or any(ord(c) < 32 for c in value):
-        raise ValueError('Введите название длиной до 64 символов')
+        raise ValueError('Enter a name of up to 64 characters')
     return value.strip()
 
 
@@ -59,11 +59,11 @@ def validate_graph(items, source, target):
     if not target:
         return
     if target not in items:
-        raise ValueError('Резервное подключение не найдено')
+        raise ValueError('Backup connection not found')
     seen = {source}
     while target:
         if target in seen:
-            raise ValueError('Подключения не могут образовывать круг резервирования')
+            raise ValueError('Connections cannot form a failover cycle')
         seen.add(target)
         target = items[target].meta.get('backup', '')
 
@@ -176,7 +176,7 @@ class Connection:
                     break
                 time.sleep(.1)
             if self.alive():
-                raise RuntimeError('Движок AWG не остановился')
+                raise RuntimeError('AWG engine did not stop')
         ns('ip', 'link', 'del', self.out, check=False)
         self.healthy = False
         self.successes = self.failures = 0
@@ -186,7 +186,7 @@ class Connection:
     def start(self, text):
         address, engine = parse(text)
         if ipaddress.ip_interface(address).ip in ipaddress.ip_network('10.254.240.0/24'):
-            raise ValueError('Адрес AWG пересекается с внутренними туннелями')
+            raise ValueError('AWG address overlaps internal tunnels')
         self.stop()
         save(self.path / 'engine.conf', engine)
         with open(self.path / 'engine.log', 'w') as log:
@@ -194,7 +194,7 @@ class Connection:
         save(self.path / 'engine.pid', str(process.pid))
         for _ in range(50):
             if process.poll() is not None:
-                raise RuntimeError('Движок AWG не запустился')
+                raise RuntimeError('AWG engine failed to start')
             if Path('/run/amneziawg/' + self.out + '.sock').exists():
                 break
             time.sleep(.1)
@@ -214,7 +214,7 @@ class Connection:
         ip = str(ipaddress.ip_address(values['ip']))
         handshake = max([int(line.split()[1]) for line in run(AWG, 'show', self.out, 'latest-handshakes').splitlines()] or [0])
         if not handshake:
-            raise ValueError('Нет handshake')
+            raise ValueError('No handshake')
         transfer = run(AWG, 'show', self.out, 'transfer').splitlines()
         counters = [line.split() for line in transfer]
         return {'ip': ip, 'handshake': handshake, 'latency': round(float(values.get('awg_time', 0)) * 1000),
@@ -245,7 +245,7 @@ class Connection:
             ns('conntrack', '-D', '-s', self.client_ip, check=False)
             previous = self.active_exit
             self.active_exit = target
-            self.manager.event(self, 'Подключено к основному серверу' if target == self.id else 'Переход на резерв: ' + self.manager.items[target].meta['name'] if target else 'Соединение недоступно' if self.enabled else 'Подключение выключено')
+            self.manager.event(self, 'Connected to primary server' if target == self.id else 'Switching to backup: ' + self.manager.items[target].meta['name'] if target else 'Connection unavailable' if self.enabled else 'Connection disabled')
         # Keep the local WG session alive during an upstream outage. Resetting
         # this interface strands the native peer on its old key until rekey.
         # An empty target installs a blackhole route in this connection's table.
@@ -295,7 +295,7 @@ class Manager:
     def native(self):
         clients = json.loads(run('ubios-udapi-client', '-r', 'GET', '/vpn/wireguard/clients'))
         if not isinstance(clients, list):
-            raise ValueError('Не удалось прочитать VPN UniFi')
+            raise ValueError('Failed to read UniFi VPN profiles')
         return clients
 
     def matches(self, connection, clients):
@@ -370,7 +370,7 @@ class Manager:
                 pending.append(connection)
             except Exception:
                 connection.healthy = False
-                connection.message = 'Не удалось запустить AWG. Проверьте конфиг.'
+                connection.message = 'Failed to start AWG. Check the configuration.'
         # Never wait for network probes while holding the command lock.
         self.finish_probes()
         for connection in pending:
@@ -387,7 +387,7 @@ class Manager:
                     self.tick()
                     self.error = ''
             except Exception:
-                self.error = 'Не удалось обновить состояние UniFi. Повторная проверка выполняется автоматически.'
+                self.error = 'Failed to refresh UniFi state. Retrying automatically.'
                 with MUTATION:
                     for connection in self.items.values():
                         try:
@@ -401,22 +401,22 @@ class Manager:
     def prepare(self, data):
         text = data.get('config')
         if not isinstance(text, str):
-            raise ValueError('Загрузите конфиг AmneziaWG')
+            raise ValueError('Upload an AmneziaWG configuration')
         parse(text)
         private = re.search(r'^\s*PrivateKey\s*=\s*(\S+)', text, re.M).group(1)
         fingerprint = hashlib.sha256(private.encode()).hexdigest()
         ident = str(data.get('id', ''))
         if ident and ident not in self.items:
-            raise ValueError('Подключение не найдено')
+            raise ValueError('Connection not found')
         for c in self.items.values():
             if c.id != ident and c.meta.get('fingerprint') == fingerprint:
-                raise ValueError('Этот ключ AWG уже используется. Для другого подключения нужен отдельный клиентский конфиг.')
+                raise ValueError('This AWG key is already in use. Another connection requires a separate client configuration.')
         new = not ident
         name = validate_name(data.get('name', self.items[ident].meta['name'] if ident else None))
         if new:
             ident = next((str(i) for i in range(1, MAX_CONNECTIONS + 1) if str(i) not in self.items), '')
             if not ident:
-                raise ValueError('В тестовой версии доступны четыре подключения')
+                raise ValueError('The experimental version supports four connections')
             c = Connection(self, ident, {'name': name, 'backup': '', 'auto_return': True, 'network_id': ''})
             c.initialize()
             self.items[ident] = c
@@ -437,7 +437,7 @@ class Manager:
             c.persist()
             c.enabled = True
             c.route(c.id)
-            self.event(c, 'Конфиг проверен и сохранён')
+            self.event(c, 'Configuration verified and saved')
             return {'id': c.id, 'config': c.client_config(), 'filename': 'amneziawg-' + c.id + '.conf'}
         except Exception as error:
             c.preparing_until = 0
@@ -453,14 +453,14 @@ class Manager:
                 self.remove(c.id, check_native=False)
             if isinstance(error, ValueError):
                 raise error
-            raise ValueError('AWG не прошёл проверку соединения. Проверьте конфиг и доступность сервера. Прежний конфиг сохранён.')
+            raise ValueError('AWG connectivity check failed. Check the configuration and server availability. Previous configuration retained.')
 
     def remove(self, ident, check_native=True):
         c = self.items[ident]
         if any(x.meta.get('backup') == ident for x in self.items.values()):
-            raise ValueError('Это подключение используется как резерв. Сначала измените резерв у зависимых подключений.')
+            raise ValueError('This connection is used as a backup. Change the backup for dependent connections first.')
         if check_native and self.matches(c, self.native()):
-            raise ValueError('UniFi ещё применяет удаление профиля. Подождите и повторите удаление.')
+            raise ValueError('UniFi is still applying profile removal. Wait and retry deletion.')
         c.bridge(False)
         c.stop()
         ns('ip', 'link', 'del', c.br, check=False)
@@ -469,7 +469,7 @@ class Manager:
         for table in (c.exit_table, c.ingress_table):
             ns('ip', 'route', 'flush', 'table', str(table), check=False)
         ns('iptables', '-t', 'nat', '-D', 'POSTROUTING', '-o', c.out, '-j', 'MASQUERADE', check=False)
-        self.event(c, 'Подключение удалено')
+        self.event(c, 'Connection deleted')
         shutil.rmtree(c.path)
         del self.items[ident]
 
@@ -498,7 +498,7 @@ class API(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if not self.authorized():
-            return self.reply({'error': 'Требуются права администратора UniFi'}, 403)
+            return self.reply({'error': 'UniFi administrator privileges required'}, 403)
         if self.path not in ('/state', '/status'):
             return self.reply({'error': 'Not found'}, 404)
         # Immutable snapshots of scalar fields; never include configs or keys.
@@ -507,31 +507,31 @@ class API(BaseHTTPRequestHandler):
 
     def do_POST(self):
         if not self.authorized():
-            return self.reply({'error': 'Требуются права администратора UniFi'}, 403)
+            return self.reply({'error': 'UniFi administrator privileges required'}, 403)
         expected = self.headers.get('X-Expected-Csrf-Token', '')
         provided = self.headers.get('X-Provided-Csrf-Token', '')
         if not expected or not hmac.compare_digest(expected, provided):
-            return self.reply({'error': 'Обновите страницу: CSRF-токен устарел'}, 403)
+            return self.reply({'error': 'Refresh the page: CSRF token expired'}, 403)
         try:
             length = int(self.headers.get('Content-Length', '0'))
             if not 0 < length <= 100000:
-                raise ValueError('Неверный размер запроса')
+                raise ValueError('Invalid request size')
             data = json.loads(self.rfile.read(length))
             if not isinstance(data, dict):
-                raise ValueError('Неверный запрос')
+                raise ValueError('Invalid request')
             with MUTATION:
                 if self.path == '/prepare':
                     return self.reply(MANAGER.prepare(data))
                 ident = str(data.get('id', ''))
                 if ident not in MANAGER.items:
-                    raise ValueError('Подключение не найдено')
+                    raise ValueError('Connection not found')
                 c = MANAGER.items[ident]
                 if self.path == '/profile':
                     return self.reply({'id': ident, 'config': c.client_config(), 'filename': 'amneziawg-' + ident + '.conf'})
                 elif self.path == '/attach':
                     network_id = data.get('network_id', '')
                     if not valid_network_id(network_id):
-                        raise ValueError('Неверный идентификатор VPN UniFi')
+                        raise ValueError('Invalid UniFi VPN ID')
                     c.meta['network_id'] = network_id
                     c.preparing_until = 0
                     c.persist()
@@ -540,9 +540,9 @@ class API(BaseHTTPRequestHandler):
                     backup = str(data.get('backup', ''))
                     validate_graph(MANAGER.items, ident, backup)
                     if not isinstance(data.get('auto_return', True), bool):
-                        raise ValueError('Неверная настройка возврата')
+                        raise ValueError('Invalid auto-return setting')
                     if 'enabled' in data and not isinstance(data['enabled'], bool):
-                        raise ValueError('Неверное состояние подключения')
+                        raise ValueError('Invalid connection state')
                     c.meta.update(name=name, backup=backup, auto_return=data.get('auto_return', True))
                     c.persist()
                     if 'enabled' in data:
@@ -551,7 +551,7 @@ class API(BaseHTTPRequestHandler):
                         c.route(choose_exit(c, MANAGER.items))
                 elif self.path == '/prefer-primary':
                     if not c.healthy or not c.enabled:
-                        raise ValueError('Основной сервер пока недоступен')
+                        raise ValueError('Primary server is not yet available')
                     c.route(c.id)
                 elif self.path in ('/delete', '/discard'):
                     MANAGER.remove(ident)
@@ -560,9 +560,9 @@ class API(BaseHTTPRequestHandler):
                 WAKE.set()
                 return self.reply({'ok': True})
         except (ValueError, TypeError, KeyError, AttributeError) as error:
-            return self.reply({'error': str(error) if isinstance(error, ValueError) else 'Неверный запрос'}, 400)
+            return self.reply({'error': str(error) if isinstance(error, ValueError) else 'Invalid request'}, 400)
         except Exception:
-            return self.reply({'error': 'Не удалось применить настройку. Обновите страницу и проверьте состояние подключения.'}, 500)
+            return self.reply({'error': 'Failed to apply setting. Refresh the page and check connection status.'}, 500)
 
 
 class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):

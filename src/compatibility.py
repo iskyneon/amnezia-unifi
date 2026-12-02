@@ -21,10 +21,10 @@ def ui_context(manifest, filesystem=Path('/')):
     metadata = json.loads((base / 'manifest.json').read_text())
     index = metadata.get('uiIndex', '')
     if not re.fullmatch(r'react/js/swai\.[a-zA-Z0-9]+\.js', index):
-        raise ValueError('Не поддерживается точка загрузки интерфейса Network.')
+        raise ValueError('Unsupported Network interface entry point.')
     settings = next(item for item in manifest if item['source'] == 'settings.js')
     if 'react/js/' + Path(settings['target']).name not in metadata.get('prefetch', []):
-        raise ValueError('Поддерживаемые файлы не относятся к активному интерфейсу Network.')
+        raise ValueError('Supported files do not belong to the active Network interface.')
     entry = base / index
     return {'entry': index, 'sha256': hashlib.sha256(entry.read_bytes()).hexdigest()}
 
@@ -33,7 +33,7 @@ def release_version(value, firmware=False):
     pattern = r'(?:^|\.)v?(\d+\.\d+\.\d+)(?=$|[.\-+~])' if firmware else r'^(?:\d+:)?(\d+\.\d+\.\d+)(?=$|[.\-+~])'
     match = re.search(pattern, value.strip())
     if not match:
-        raise ValueError('Не удалось определить версию: ' + value[:100])
+        raise ValueError('Failed to determine version: ' + value[:100])
     return match.group(1)
 
 def validate_versions(firmware, network):
@@ -41,7 +41,7 @@ def validate_versions(firmware, network):
     network_version = release_version(network)
     for label, version, minimum in [('UniFi OS', os_version, MIN_OS), ('UniFi Network', network_version, MIN_NETWORK)]:
         if tuple(map(int, version.split('.'))) < tuple(map(int, minimum.split('.'))):
-            raise ValueError(f'Требуется {label} не ниже {minimum}; обнаружена {version}.')
+            raise ValueError(f'{label} {minimum} or newer is required; found {version}.')
     return os_version, network_version
 
 def check_system():
@@ -51,7 +51,7 @@ def check_system():
         status, separator, version = result.stdout.strip().partition('\t')
         if result.returncode == 0 and separator and status == 'install ok installed' and version:
             return validate_versions(firmware, version)
-    raise ValueError('Не найден установленный UniFi Network.')
+    raise ValueError('UniFi Network installation not found.')
 
 
 if __name__ == '__main__':

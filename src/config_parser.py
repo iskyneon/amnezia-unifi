@@ -3,34 +3,34 @@ IFIELDS=set('Address DNS MTU PrivateKey ListenPort Jc Jmin Jmax S1 S2 S3 S4 H1 H
 PFIELDS=set('PublicKey PresharedKey AllowedIPs Endpoint PersistentKeepalive'.split())
 
 def parse(text):
-    if len(text.encode())>65536: raise ValueError('Файл слишком большой')
+    if len(text.encode())>65536: raise ValueError('File too large')
     sections={}; current=None
     for raw in text.splitlines():
         line=raw.strip()
         if not line or line.startswith(('#',';')):continue
         if line.startswith('['):
-            if line not in ('[Interface]','[Peer]') or line in sections:raise ValueError('Нужны одна секция Interface и один Peer')
+            if line not in ('[Interface]','[Peer]') or line in sections:raise ValueError('Exactly one Interface and one Peer section are required')
             current=line; sections[current]={};continue
-        if current is None or '=' not in line:raise ValueError('Неверный формат конфигурации')
+        if current is None or '=' not in line:raise ValueError('Invalid configuration format')
         k,v=map(str.strip,line.split('=',1)); allowed=IFIELDS if current=='[Interface]' else PFIELDS
-        if k not in allowed:raise ValueError('Неподдерживаемый параметр: '+k[:40])
-        if k in sections[current]:raise ValueError('Повторяющийся параметр: '+k)
+        if k not in allowed:raise ValueError('Unsupported parameter: '+k[:40])
+        if k in sections[current]:raise ValueError('Duplicate parameter: '+k)
         sections[current][k]=v
     i=sections.get('[Interface]',{}); p=sections.get('[Peer]',{})
-    if not {'Address','PrivateKey'}<=i.keys() or not {'PublicKey','AllowedIPs','Endpoint'}<=p.keys():raise ValueError('Не хватает обязательных параметров')
+    if not {'Address','PrivateKey'}<=i.keys() or not {'PublicKey','AllowedIPs','Endpoint'}<=p.keys():raise ValueError('Required parameters missing')
     for obj,k in [(i,'PrivateKey'),(i,'HeaderProtectionKey'),(p,'PublicKey'),(p,'PresharedKey')]:
         if k in obj:
             try: valid=len(base64.b64decode(obj[k],validate=True))==32
             except Exception:valid=False
-            if not valid:raise ValueError('Неверный формат ключа '+k)
+            if not valid:raise ValueError('Invalid key format: '+k)
     addresses=[ipaddress.ip_interface(a.strip()) for a in i['Address'].split(',')]
     v4=[a for a in addresses if a.version==4]
-    if len(v4)!=1:raise ValueError('Для этой версии нужен один IPv4-адрес туннеля')
-    if ipaddress.ip_address('10.254.252.1') in v4[0].network:raise ValueError('Адрес пересекается с локальным переходником')
+    if len(v4)!=1:raise ValueError('This version requires one IPv4 tunnel address')
+    if ipaddress.ip_address('10.254.252.1') in v4[0].network:raise ValueError('Address overlaps local bridge')
     nets=[ipaddress.ip_network(a.strip(),strict=False) for a in p['AllowedIPs'].split(',')]
-    if not any(ipaddress.ip_address('1.1.1.1') in n for n in nets if n.version==4):raise ValueError('Для проверки соединения AllowedIPs должен включать 1.1.1.1')
+    if not any(ipaddress.ip_address('1.1.1.1') in n for n in nets if n.version==4):raise ValueError('AllowedIPs must include 1.1.1.1 for connectivity checks')
     host,sep,port=p['Endpoint'].rpartition(':')
-    if not sep or not host or any(c.isspace() for c in host) or not port.isdigit() or not 1<=int(port)<=65535:raise ValueError('Неверный Endpoint')
+    if not sep or not host or any(c.isspace() for c in host) or not port.isdigit() or not 1<=int(port)<=65535:raise ValueError('Invalid Endpoint')
     engine='[Interface]\n'+''.join(k+' = '+v+'\n' for k,v in i.items() if k not in ('Address','DNS','MTU'))+'[Peer]\n'+''.join(k+' = '+v+'\n' for k,v in p.items())
     return str(v4[0]),engine
 

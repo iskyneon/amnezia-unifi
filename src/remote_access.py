@@ -22,7 +22,7 @@ LOCK = threading.RLock()
 def run(*args, check=True, input=None):
     r = subprocess.run(args, input=input, text=True, capture_output=True, timeout=25)
     if check and r.returncode:
-        raise ValueError('Не удалось применить внешний доступ: ' + args[0])
+        raise ValueError('Failed to apply remote access: ' + args[0])
     return r
 
 
@@ -62,18 +62,18 @@ def password_hash(password):
 def validate(data, old, owner):
     enabled, any_ip = data.get('enabled'), data.get('allow_any', False)
     if not isinstance(enabled, bool) or not isinstance(any_ip, bool):
-        raise ValueError('Неверные настройки доступа')
+        raise ValueError('Invalid access settings')
     if not enabled:
         return {**old, 'enabled': False}
     try:
         port = int(data.get('port', 8449))
     except (ValueError, TypeError):
-        raise ValueError('Неверный порт')
+        raise ValueError('Invalid port')
     if port not in range(1024, 65536) or port in (8080, 8081, 8443, 8444, 8843, 8880, 6789, 8883, 52001, 52002, 52003, 52004):
-        raise ValueError('Выберите свободный порт 1024–65535, например 8449')
+        raise ValueError('Choose an available port from 1024 to 65535, for example 8449')
     entries = data.get('allow', [])
     if not isinstance(entries, list) or len(entries) > 64:
-        raise ValueError('Допускается до 64 IP-адресов или подсетей')
+        raise ValueError('Up to 64 IP addresses or subnets are allowed')
     allowed = []
     for entry in entries:
         try:
@@ -81,22 +81,22 @@ def validate(data, old, owner):
             if subnet.version != 4 or subnet.prefixlen == 0:
                 raise ValueError()
         except ValueError:
-            raise ValueError('Укажите IPv4-адрес или подсеть, например 203.0.113.10/32')
+            raise ValueError('Enter an IPv4 address or subnet, for example 203.0.113.10/32')
         allowed.append(str(subnet))
     if not any_ip and not allowed:
-        raise ValueError('Добавьте разрешённый IP/подсеть или явно выберите доступ с любого IP')
+        raise ValueError('Add an allowed IP or subnet, or explicitly allow any IP')
     password = data.get('password', '')
     if not isinstance(password, str) or len(password) > 256:
-        raise ValueError('Неверный пароль')
+        raise ValueError('Invalid password')
     hashed = old.get('password')
     if password:
         if len(password) < 12:
-            raise ValueError('Пароль должен содержать не менее 12 символов')
+            raise ValueError('Password must contain at least 12 characters')
         hashed = password_hash(password)
     if not hashed:
-        raise ValueError('Задайте отдельный пароль панели, не менее 12 символов')
+        raise ValueError('Set a separate panel password of at least 12 characters')
     if owner.get('role') not in ('owner', 'super_admin', 'admin') or not re.fullmatch(r'[a-zA-Z0-9-]{1,80}', owner.get('id', '')):
-        raise ValueError('Нужна локальная сессия администратора UniFi')
+        raise ValueError('Local UniFi administrator session required')
     return {'enabled': True, 'port': port, 'allow_any': any_ip, 'allow': sorted(set(allowed)),
             'password': hashed, 'owner': owner}
 
@@ -137,7 +137,7 @@ def tls():
             '-keyout', str(REMOTE / 'server.key'), '-out', str(REMOTE / 'server.crt'))
         (REMOTE / 'server.key').chmod(0o600)
     if run('openssl', 'x509', '-checkend', '0', '-noout', '-in', str(REMOTE / 'server.crt'), check=False).returncode:
-        raise ValueError('Сертификат истёк. Отключите доступ и обновите сертификат локально.')
+        raise ValueError('Certificate expired. Disable access and renew the certificate locally.')
 
 
 def nginx_config(config):
@@ -197,7 +197,7 @@ def start(config):
     firewall_ensure(config)
     run('systemctl', 'start', UNIT)
     if run('systemctl', 'is-active', '--quiet', UNIT, check=False).returncode:
-        raise ValueError('Внешняя панель не запустилась')
+        raise ValueError('Remote panel failed to start')
 
 
 def stop():

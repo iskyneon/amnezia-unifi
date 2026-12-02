@@ -72,13 +72,13 @@ class Base(BaseHTTPRequestHandler):
 
     def body(self):
         if self.headers.get('Transfer-Encoding') or self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
-            raise ValueError('Ожидается JSON')
+            raise ValueError('JSON expected')
         length = int(self.headers.get('Content-Length', '0'))
         if not 0 < length <= 90000:
-            raise ValueError('Неверный размер запроса')
+            raise ValueError('Invalid request size')
         value = json.loads(self.rfile.read(length))
         if not isinstance(value, dict):
-            raise ValueError('Неверный запрос')
+            raise ValueError('Invalid request')
         return value
 
 
@@ -91,7 +91,7 @@ class Admin(Base):
 
     def do_GET(self):
         if not self.authorized():
-            return self.reply({'error': 'Нужна сессия администратора UniFi'}, 403)
+            return self.reply({'error': 'UniFi administrator session required'}, 403)
         if self.path == '/metrics':
             return self.reply(TELEMETRY.public())
         if self.path == '/state':
@@ -101,7 +101,7 @@ class Admin(Base):
     def do_POST(self):
         global LAST_ERROR
         if not self.authorized(True):
-            return self.reply({'error': 'Нужна сессия администратора и действующий CSRF-токен'}, 403)
+            return self.reply({'error': 'Administrator session and valid CSRF token required'}, 403)
         if self.path != '/configure':
             return self.reply({'error': 'Not found'}, 404)
         try:
@@ -115,7 +115,7 @@ class Admin(Base):
         except ValueError as error:
             return self.reply({'error': str(error)}, 400)
         except Exception:
-            return self.reply({'error': 'Не удалось применить доступ. Проверьте порт и повторите попытку.'}, 500)
+            return self.reply({'error': 'Failed to apply remote access settings. Check the port and retry.'}, 500)
 
 
 class Public(Base):
@@ -153,7 +153,7 @@ class Public(Base):
     def do_GET(self):
         context = self.context()
         if not context:
-            return self.reply({'error': 'Доступ запрещён'}, 403)
+            return self.reply({'error': 'Access denied'}, 403)
         config, ip, _ = context
         static = {'/': ('remote.html', 'text/html; charset=utf-8'),
                   '/remote.js': ('remote.js', 'application/javascript; charset=utf-8'),
@@ -168,7 +168,7 @@ class Public(Base):
             return self.reply({}, 404)
         key, session = self.session(ip)
         if not session:
-            return self.reply({'error': 'Войдите в панель'}, 401)
+            return self.reply({'error': 'Sign in to the panel'}, 401)
         if self.path == '/api/session':
             return self.reply({'csrf': session['csrf']})
         try:
@@ -177,16 +177,16 @@ class Public(Base):
             if self.path == '/api/metrics':
                 return self.reply(TELEMETRY.public())
         except Exception:
-            return self.reply({'error': 'Не удалось прочитать состояние UniFi'}, 503)
+            return self.reply({'error': 'Failed to read UniFi state'}, 503)
         return self.reply({'error': 'Not found'}, 404)
 
     def do_POST(self):
         context = self.context()
         if not context:
-            return self.reply({'error': 'Доступ запрещён'}, 403)
+            return self.reply({'error': 'Access denied'}, 403)
         config, ip, origin = context
         if self.headers.get('Origin') != origin:
-            return self.reply({'error': 'Неверный источник запроса'}, 403)
+            return self.reply({'error': 'Invalid request origin'}, 403)
         try:
             data = self.body()
             if self.path == '/api/login':
@@ -195,14 +195,14 @@ class Public(Base):
                     now = time.monotonic()
                     values = [stamp for stamp in ATTEMPTS.get(ip, []) if now - stamp < 300]
                     if len(values) >= 5:
-                        return self.reply({'error': 'Слишком много попыток. Повторите через 5 минут.'}, 429)
+                        return self.reply({'error': 'Too many attempts. Retry in 5 minutes.'}, 429)
                     ATTEMPTS[ip] = values + [now]
                     ATTEMPTS.move_to_end(ip)
                     while len(ATTEMPTS) > 1024:
                         ATTEMPTS.popitem(last=False)
                     # Only one password hash at a time on a router.
                     if not password_ok(data.get('password'), config.get('password')):
-                        return self.reply({'error': 'Неверный пароль'}, 401)
+                        return self.reply({'error': 'Invalid password'}, 401)
                     token, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
                     if len(SESSIONS) >= 32:
                         SESSIONS.pop(next(iter(SESSIONS)))
@@ -211,9 +211,9 @@ class Public(Base):
                 return self.reply({'csrf': csrf}, cookie=SESSION_COOKIE + '=' + token + '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=28800')
             key, session = self.session(ip)
             if not session:
-                return self.reply({'error': 'Войдите в панель'}, 401)
+                return self.reply({'error': 'Sign in to the panel'}, 401)
             if not hmac.compare_digest(session['csrf'], self.headers.get('X-CSRF-Token', '')):
-                return self.reply({'error': 'Обновите страницу и повторите попытку'}, 403)
+                return self.reply({'error': 'Refresh the page and retry'}, 403)
             if self.path == '/api/logout':
                 with AUTH_LOCK:
                     SESSIONS.pop(key, None)
@@ -231,7 +231,7 @@ class Public(Base):
         except ValueError as error:
             return self.reply({'error': str(error)}, 400)
         except Exception:
-            return self.reply({'error': 'Операция не завершена. Обновите список перед повторной попыткой.'}, 500)
+            return self.reply({'error': 'Operation incomplete. Refresh the list before retrying.'}, 500)
 
 
 class Server(socketserver.ThreadingMixIn, socketserver.UnixStreamServer):
@@ -262,7 +262,7 @@ def maintain():
             remote.reconcile()
             LAST_ERROR = ''
         except Exception:
-            LAST_ERROR = 'Внешний доступ не запущен. Проверьте порт, сертификат и настройки.'
+            LAST_ERROR = 'Remote access failed to start. Check the port, certificate and settings.'
         STOP.wait(10)
 
 

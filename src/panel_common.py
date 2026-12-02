@@ -29,7 +29,7 @@ def native(path='state', data=None):
         response = client.getresponse()
         value = json.loads(response.read(2000000))
         if response.status != 200:
-            raise ValueError(value.get('error', 'Служба AWG недоступна'))
+            raise ValueError(value.get('error', 'AWG service unavailable'))
         return value
     finally:
         client.close()
@@ -51,7 +51,7 @@ class UniFi:
             result = json.loads(response.read(4000000))
             if response.status >= 300 or isinstance(result, dict) and result.get('meta', {}).get('rc') == 'error':
                 # Never return a native response containing configuration/keys to the browser.
-                raise ValueError('UniFi отклонила операцию. Проверьте права и связанные политики в локальной панели.')
+                raise ValueError('UniFi rejected the operation. Check permissions and associated policies in the local panel.')
             return result.get('data', []) if isinstance(result, dict) else result
         finally:
             client.close()
@@ -68,9 +68,9 @@ class UniFi:
                    and n.get('vpn_type') == 'wireguard-client'
                    and n.get('wireguard_client_configuration_filename') == marker]
         if len(matches) > 1:
-            raise ValueError('Найдено несколько профилей UniFi для подключения. Исправьте их локально.')
+            raise ValueError('Multiple UniFi profiles found for this connection. Correct them locally.')
         if matches and connection.get('network_id') not in ('', None, matches[0]['_id']):
-            raise ValueError('Привязка профиля UniFi изменилась. Проверьте её локально.')
+            raise ValueError('UniFi profile association changed. Check it locally.')
         return matches[0] if matches else None
 
     def snapshot(self):
@@ -80,7 +80,7 @@ class UniFi:
             profile = self.profile(c, networks)
             if profile:
                 c['name'] = profile['name']
-            c['policies'] = [{'name': p.get('description') or p.get('name') or 'Политика'}
+            c['policies'] = [{'name': p.get('description') or p.get('name') or 'Policy'}
                              for p in policies if profile and p.get('network_id') == profile['_id']]
         return result
 
@@ -88,42 +88,42 @@ class UniFi:
         with MUTATION:
             ident = str(data.get('id', ''))
             if ident and ident not in ('1', '2', '3', '4'):
-                raise ValueError('Неверное подключение')
+                raise ValueError('Invalid connection')
             name = data.get('name', '').strip()
             if not 1 <= len(name) <= 64 or any(ord(c) < 32 for c in name):
-                raise ValueError('Введите название длиной до 64 символов')
+                raise ValueError('Enter a name of up to 64 characters')
             enabled, auto = data.get('enabled'), data.get('auto_return')
             backup = str(data.get('backup', ''))
             if not isinstance(enabled, bool) or not isinstance(auto, bool):
-                raise ValueError('Неверные настройки подключения')
+                raise ValueError('Invalid connection settings')
             rows = native()['connections']
             current = next((c for c in rows if c['id'] == ident), None)
             if ident and not current:
-                raise ValueError('Подключение не найдено')
+                raise ValueError('Connection not found')
             if backup and (backup == ident or not any(c['id'] == backup for c in rows)):
-                raise ValueError('Неверное резервное подключение')
+                raise ValueError('Invalid backup connection')
             seen = {ident} if ident else set()
             target = backup
             while target:
                 if target in seen:
-                    raise ValueError('Резервные подключения образуют цикл')
+                    raise ValueError('Backup connections form a cycle')
                 seen.add(target)
                 target = next(c for c in rows if c['id'] == target).get('backup') or ''
             networks = self.networks()
             record = self.profile(current, networks) if current else None
             if enabled and sum(n.get('enabled') is True and n.get('purpose') == 'vpn-client'
                                and n.get('_id') != (record or {}).get('_id') for n in networks) >= 4:
-                raise ValueError('Достигнут лимит активных VPN-клиентов UniFi')
+                raise ValueError('Active UniFi VPN client limit reached')
             prepared = None
             config = data.get('config')
             if config:
                 if not isinstance(config, str) or len(config.encode()) > 65536:
-                    raise ValueError('Конфиг должен быть не больше 64 КБ')
+                    raise ValueError('Configuration must not exceed 64 KB')
                 prepared = native('prepare', {'id': ident or None, 'name': name,
                                   'filename': data.get('filename', 'amnezia.conf'), 'config': config})
                 ident = prepared['id']
             if not ident:
-                raise ValueError('Загрузите конфиг AmneziaWG')
+                raise ValueError('Upload an AmneziaWG configuration')
             if not record:
                 prepared = prepared or native('profile', {'id': ident})
                 record = self.request('/api/s/default/rest/networkconf', 'POST', {
@@ -146,19 +146,19 @@ class UniFi:
             rows = native()['connections']
             current = next((c for c in rows if c['id'] == ident), None)
             if not current:
-                raise ValueError('Подключение не найдено')
+                raise ValueError('Connection not found')
             if any(c.get('backup') == ident for c in rows):
-                raise ValueError('Подключение используется как резерв')
+                raise ValueError('Connection is used as a backup')
             record = self.profile(current, self.networks())
             if record:
                 if any(p.get('network_id') == record['_id'] for p in self.policies()):
-                    raise ValueError('Сначала переназначьте связанные политики в UniFi')
+                    raise ValueError('Reassign associated UniFi policies first')
                 self.request('/api/s/default/rest/networkconf/' + record['_id'], 'DELETE')
             for attempt in range(10):
                 try:
                     native('delete', {'id': ident})
                     return {'ok': True}
                 except ValueError as error:
-                    if 'ещё применяет' not in str(error) or attempt == 9:
+                    if 'still applying' not in str(error) or attempt == 9:
                         raise
                     time.sleep(2)
