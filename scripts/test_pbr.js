@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync('src/panel-module.js','utf8').split('// PBR_CORE_BEGIN')[1].split('// PBR_CORE_END')[0];
-const core=vm.runInNewContext(source+'\n({pbrEqual,pbrSite,pbrPlan,pbrRun,pbrUnwrap})');
+const core=vm.runInNewContext(source+'\n({pbrEqual,pbrSite,pbrPlan,pbrRun,pbrUnwrap,pbrCompleted,pbrResetState,pbrJournalAfterRefresh})');
 const id='a'.repeat(24),src='b'.repeat(24),dst='c'.repeat(24);
 const route={_id:id,description:'Test',network_id:src,enabled:true,kill_switch_enabled:true,matching_target:'DOMAIN',target_devices:[{type:'ALL_CLIENTS'}],domains:[{domain:'example.org'}],next_hop:'',unknown:42};
 test('site resolution is explicit',()=>{assert.equal(core.pbrSite('/network/default/settings/vpn/amnezia',''),'default');assert.equal(core.pbrSite('/network/','#/office/settings/vpn/amnezia'),'office');assert.throws(()=>core.pbrSite('/network/',''))});
@@ -14,3 +14,6 @@ test('accepts raw and wrapped traffic route arrays',()=>{for(const x of [[route]
 
 test('supports opaque string identifiers and refuses unsafe paths',()=>{for(const id of ['550e8400-e29b-41d4-a716-446655440000','route_123'])assert.equal(core.pbrPlan({...route,_id:id},'assign',dst)._id,id);for(const id of ['',null,'../route','a/b'])assert.throws(()=>core.pbrPlan({...route,_id:id},'assign',dst))});
 test('duplicate identifiers prevent writes',async()=>{let writes=0;const entry={before:route,after:core.pbrPlan(route,'assign',dst)};await assert.rejects(core.pbrRun({entries:[entry],read:async()=>[route,route],write:async()=>{writes++},persist:()=>{}}));assert.equal(writes,0)});
+
+test('completed journal is cleared only if all changes still match',()=>{const after=core.pbrPlan(route,'assign',dst),j={entries:[{before:route,after,status:'applied'}]};assert.equal(core.pbrJournalAfterRefresh(j,[after]),null);assert.equal(core.pbrJournalAfterRefresh(j,[route]),j);assert.equal(core.pbrJournalAfterRefresh(j,[after,after]),j);j.entries[0].status='unverified';assert.equal(core.pbrJournalAfterRefresh(j,[after]),j)});
+test('successful batch resets all selection and filters',()=>{assert.equal(JSON.stringify(core.pbrResetState()),JSON.stringify({search:'',source:'',selected:[],target:'',operation:'assign',preview:null}))});

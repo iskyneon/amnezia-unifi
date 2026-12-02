@@ -74,4 +74,4 @@ jobs:
       - name: Publish release
         if: env.SKIP_RELEASE != 'true'
         run: |
-          gh release create "v$VERSION" "src/dist/amnezia-unifi-v$VERSION.run" "src/dist/amnezia-unifi-v$VERSION-source.tar.gz" "src/dist/amnezia-unifi-v$VERSION.sha256" src/bin/versions.json --target "$RELEASE_SHA" --title "Amnezia UniFi v$VERSION" --notes "PBR compatibility fix: accept opaque string route identifiers, display unsupported or duplicate identifiers read-only, and guard against ambiguous updates." --latest
+          gh release create "v$VERSION" "src/dist/amnezia-unifi-v$VERSION.run" "src/dist/amnezia-unifi-v$VERSION-source.tar.gz" "src/dist/amnezia-unifi-v$VERSION.sha256" src/bin/versions.json --target "$RELEASE_SHA" --title "Amnezia UniFi v$VERSION" --notes "PBR usability improvements: automatically clear verified successful rollback journals, reset filters and selection with current interface assignments, and use native UniFi action buttons. Incomplete batches retain recovery data." --latest

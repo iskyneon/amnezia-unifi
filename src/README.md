@@ -2,7 +2,7 @@
 
 AmneziaWG 3.1 client integration for UniFi gateways, with native VPN routing policies, up to four connections, failover, traffic statistics, availability history and recovery.
 
-**Integration release: 0.4.2** · **Protocol: AmneziaWG 3.1** · Linux ARM64 · IPv4
+**Integration release: 0.4.3** · **Protocol: AmneziaWG 3.1** · Linux ARM64 · IPv4
 
 ![Amnezia UniFi panel](https://raw.githubusercontent.com/iskyneon/amnezia-unifi/main/assets/panel.png)
 
@@ -48,7 +48,7 @@ Open **Settings → VPN → AmneziaWG Client → Policies** in the local UniFi i
 - Reassign selected rules to an existing enabled VPN profile (including AmneziaWG), or explicitly enable/disable policies or their Kill Switch.
 - Review the exact changes before applying. Existing destinations, device selectors and other rule fields are preserved.
 - Each change is verified by reading the rule back. Processing stops on the first failure or conflicting edit.
-- The rollback journal is stored in the current browser for the active site. Restore it before another batch, or explicitly discard it. Clearing browser storage removes rollback information. A batch is not atomic.
+- Successful batches are verified, then their rollback journal is cleared and the policy list resets to its initial view with current assignments. Incomplete or unverified batches retain a browser-local rollback journal for the active site. Restore or explicitly discard it before another batch. Clearing browser storage removes rollback information. A batch is not atomic.
 - Reassignment of rules with explicit next hops or additional interface fields is deliberately blocked. WAN destinations are not offered in this version.
 
 Use a non-critical policy first. This feature uses the internal UniFi Network API and has not yet been validated on physical Network 10/11 gateways. Disabling a route or Kill Switch can send traffic outside the VPN. The remote standalone panel does not expose policy editing.
