@@ -38,7 +38,7 @@ The downloader selects the version-specific release installer and verifies its S
 4. Assign the automatically created native WireGuard profile to UniFi routing policies and enable Kill Switch.
 5. Optionally add a separate connection with its own key and select it as backup.
 
-Failover retains the native routing profile. Connectivity checks require 1.1.1.1 in AllowedIPs. Configure client DNS in UniFi; the imported file does not configure LAN DNS. IPv6 tunneling is not supported. The four active-client limit includes other UniFi VPN clients.
+Failover retains the native routing profile. Connectivity checks require the configured HTTPS endpoint to be reachable through the tunnel (default: 1.1.1.1). Configure client DNS in UniFi; the imported file does not configure LAN DNS. IPv6 tunneling is not supported. The four active-client limit includes other UniFi VPN clients.
 
 ## Bulk policy management (experimental)
 

@@ -4,9 +4,11 @@
 
 **Native AmneziaWG 3.1 VPN client integration for UniFi gateways.**
 
+**Integration version: 0.4.5**
+
 Manage up to four VPN connections, assign native UniFi routing policies, configure automatic failover, and monitor traffic statistics, availability history and recovery.
 
-[![version](https://img.shields.io/github/v/release/iskyneon/amnezia-unifi?label=version&color=blue)](https://github.com/iskyneon/amnezia-unifi/releases/latest)
+[![release](https://img.shields.io/github/v/release/iskyneon/amnezia-unifi?label=release&color=blue)](https://github.com/iskyneon/amnezia-unifi/releases/latest)
 ![protocol](https://img.shields.io/badge/AmneziaWG-3.1-blue)
 ![platform](https://img.shields.io/badge/platform-UniFi%20OS-informational)
 ![architecture](https://img.shields.io/badge/architecture-ARM64-informational)
@@ -44,7 +46,7 @@ The downloader selects the version-specific release installer and verifies its S
 4. Assign the automatically created native WireGuard profile to UniFi routing policies and enable Kill Switch.
 5. Optionally add a separate connection with its own key and select it as backup.
 
-Failover retains the native routing profile. Connectivity checks require 1.1.1.1 in AllowedIPs. Configure client DNS in UniFi; the imported file does not configure LAN DNS. IPv6 tunneling is not supported. The four active-client limit includes other UniFi VPN clients.
+Failover retains the native routing profile. Connectivity checks require the configured HTTPS endpoint to be reachable through the tunnel (default: 1.1.1.1). Configure client DNS in UniFi; the imported file does not configure LAN DNS. IPv6 tunneling is not supported. The four active-client limit includes other UniFi VPN clients.
 
 ## Bulk policy management (experimental)
 

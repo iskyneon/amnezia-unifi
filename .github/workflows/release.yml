@@ -7,6 +7,7 @@ on:
       - '.github/workflows/release.yml'
       - 'scripts/build_engines.sh'
       - 'src/build.py'
+      - 'src/remote.html'
   workflow_dispatch:
 
 permissions:
