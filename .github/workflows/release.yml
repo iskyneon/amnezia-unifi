@@ -32,10 +32,11 @@ jobs:
           version=$(python3 -c "import re; print(re.search(r\"VERSION = '([^']+)'\",open('src/build.py').read())[1])")
           echo "VERSION=$version" >> "$GITHUB_ENV"
           if gh release view "v$version" >/dev/null 2>&1; then
-            echo "Release already exists; increment integration version before publishing." >&2
-            exit 1
+            echo "Release already exists; skipping publication."
+            echo "SKIP_RELEASE=true" >> "$GITHUB_ENV"
           fi
       - name: Install build and dataplane dependencies
+        if: env.SKIP_RELEASE != 'true'
         run: |
           sudo apt-get update
           sudo apt-get install -y build-essential binutils wireguard-tools iproute2 iptables iputils-ping
@@ -43,32 +44,33 @@ jobs:
           sudo modprobe tun
           test -c /dev/net/tun
       - name: Build current upstream engines
+        if: env.SKIP_RELEASE != 'true'
         run: bash scripts/build_engines.sh
       - name: Validate source and build
+        if: env.SKIP_RELEASE != 'true'
         run: |
           python3 -m compileall -q src
           for f in src/*.js; do node --check "$f"; done
           for f in install.sh src/*.sh; do sh -n "$f"; done
           (cd src && python3 -m unittest -v test_asset_selection test_compatibility test_control test_engine_identity test_failover test_recovery test_remote_access test_telemetry)
           sudo python3 src/test_dataplane.py
-          python3 scripts/build_site.py
-          python3 scripts/check_site.py
           python3 src/build.py
           cd src/dist
           sha256sum -c "amnezia-unifi-v$VERSION.sha256"
           sh "amnezia-unifi-v$VERSION.run" --extract "$RUNNER_TEMP/awg-payload"
           cmp install.sh ../../install.sh
-      - name: Commit verified engines and documentation
+      - name: Commit verified engines
+        if: env.SKIP_RELEASE != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f src/bin/amneziawg-go src/bin/awg src/bin/versions.json src/source/awg-go.tar.gz src/source/awg-tools.tar.gz
-          git add -A docs
           if ! git diff --cached --quiet; then
-            git commit -m "Build verified ARM64 engines and docs for v$VERSION"
+            git commit -m "Build verified ARM64 engines for v$VERSION"
             git push origin HEAD:main
           fi
           echo "RELEASE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
       - name: Publish release
+        if: env.SKIP_RELEASE != 'true'
         run: |
-          gh release create "v$VERSION" "src/dist/amnezia-unifi-v$VERSION.run" "src/dist/amnezia-unifi-v$VERSION-source.tar.gz" "src/dist/amnezia-unifi-v$VERSION.sha256" src/bin/versions.json --target "$RELEASE_SHA" --title "Amnezia UniFi v$VERSION" --notes "Fresh upstream ARM64 engines, source archives, build provenance and updated English documentation. See versions.json for exact upstream revisions." --latest
+          gh release create "v$VERSION" "src/dist/amnezia-unifi-v$VERSION.run" "src/dist/amnezia-unifi-v$VERSION-source.tar.gz" "src/dist/amnezia-unifi-v$VERSION.sha256" src/bin/versions.json --target "$RELEASE_SHA" --title "Amnezia UniFi v$VERSION" --notes "Fresh upstream ARM64 engines, source archives and build provenance. See versions.json for exact upstream revisions." --latest

@@ -4,19 +4,18 @@ AmneziaWG 3.1 client integration for UniFi gateways, with native VPN routing pol
 
 **Integration release: 0.3.7** · **Protocol: AmneziaWG 3.1** · Linux ARM64 · IPv4
 
-[Documentation](https://iskyneon.github.io/amnezia-unifi/) · [Installation](https://iskyneon.github.io/amnezia-unifi/installation/) · [Architecture](https://iskyneon.github.io/amnezia-unifi/architecture/) · [Releases](https://github.com/iskyneon/amnezia-unifi/releases) · [Issues](https://github.com/iskyneon/amnezia-unifi/issues)
-
-![Amnezia UniFi panel](../site/assets/panel.png)
+![Amnezia UniFi panel](https://raw.githubusercontent.com/iskyneon/amnezia-unifi/main/assets/panel.png)
 
 ## Compatibility
 
 | Gateway | UniFi OS | Network |
 | --- | --- | --- |
+| UCG Ultra | 5.1.33 | 10.6.101 |
 | UDR7 | 5.1.34 | 10.6.109 |
 | UDM | 5.1.33 | 10.6.101 |
 | UDM Pro | 5.1.34 / 6.0.17 | 10.6.109 / 11.0.99 |
 | UDM Pro Max | 6.0.17 | 11.0.99 |
-| UCG Ultra | 5.1.33 | 10.6.101 (installation tested; cloud menu unavailable) |
+
 
 These are reference combinations, not a guarantee of compatibility for every build. The installer checks the actual Network and OS interface assets. Use the local gateway IP, not unifi.ui.com. Back up the gateway, retain root SSH access and avoid unattended OS/Network upgrades until verified. This is an independent experimental integration, not an official Ubiquiti product.
 
@@ -66,14 +65,8 @@ sh /data/awg-native/uninstall.sh
 
 To remove retained configurations and keys as well, use `sh /data/awg-native/uninstall.sh --purge`. Refresh the UniFi page afterward.
 
-## Engine builds and releases
+## Upstream
 
-GitHub Actions builds amneziawg-go from the current upstream default branch and awg from the latest published stable amneziawg-tools release, on a native ARM64 runner. The workflow records exact Git revisions, toolchain versions and SHA-256 hashes in src/bin/versions.json; matching source archives are stored in src/source. Both binaries are statically linked and tested before publishing. Upstream changes do not silently replace an existing release: dispatch the release workflow for a new integration version. Check the Actions log and release manifest for actual build results.
-
-Upstream: [amneziawg-go](https://github.com/amnezia-vpn/amneziawg-go) · [amneziawg-tools](https://github.com/amnezia-vpn/amneziawg-tools).
-
-To package the committed binaries locally: `python3 src/build.py`. Output is in src/dist. CI also runs Python unit tests, JavaScript and shell syntax checks, isolated Linux dataplane tests, documentation generation and installer extraction/checksum verification. Linux CI is not a substitute for testing on physical UniFi gateways.
-
-## Attribution and licensing
-
-Original integration: Roman Tselischev (DjGreeZ). Maintained fork: iskyneon. See the [citation page](https://iskyneon.github.io/amnezia-unifi/citation/) and the upstream source archives for component-specific licenses. Source availability alone does not establish a single license for the entire integration.
+- [amneziawg-go](https://github.com/amnezia-vpn/amneziawg-go)
+- [amneziawg-tools](https://github.com/amnezia-vpn/amneziawg-tools)
+- [DjGreeZ/UniFi-AmneziaWG](https://github.com/DjGreeZ/UniFi-AmneziaWG)
