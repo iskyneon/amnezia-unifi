@@ -69,9 +69,9 @@ const CSS=`
 @media(max-width:900px){[data-awg-panel]{padding:16px}[data-awg-panel] .awg-extra{display:none}}
 `;
 const marker=id=>'amneziawg-'+id+'.conf';
-const formatBytes=n=>{if(!n)return '0 Б';const units=['Б','КБ','МБ','ГБ'];const x=Math.min(3,Math.floor(Math.log(n)/Math.log(1024)));return (n/1024**x).toFixed(x?1:0)+' '+units[x]};
-const ago=stamp=>stamp?Math.max(0,Math.floor(Date.now()/1000-stamp))+' с назад':'—';
-const stateName={active:'Работает',fallback:'Через резерв',error:'Нет соединения',disabled:'Выключено',unbound:'Нет профиля UniFi',pending:'Подключается…',stopping:'Отключается…'};
+const formatBytes=n=>{if(!n)return '0 B';const units=['B','KB','MB','GB'];const x=Math.min(3,Math.floor(Math.log(n)/Math.log(1024)));return (n/1024**x).toFixed(x?1:0)+' '+units[x]};
+const ago=stamp=>stamp?Math.max(0,Math.floor(Date.now()/1000-stamp))+' s ago':'—';
+const stateName={active:'Online',fallback:'Failover',error:'Offline',disabled:'Disabled',unbound:'No UniFi profile',pending:'Connecting…',stopping:'Disconnecting…'};
 function Panel(){
   const dispatch=Redux.wA(), native=Redux.d4(NetworkSelectors.Zl), policies=Redux.d4(TrafficSelectors.iE);
   const {themeName}=useTheme(), policyPath=usePath(`${Routes.p7}?${Routes.Rp}=${Routes.HJ}`);
@@ -84,36 +84,36 @@ function Panel(){
   const style={'--awg-bg':color('neutral-00',themeName==='dark'?'#131416':'#fff'),'--awg-panel':color('neutral-02',themeName==='dark'?'#202225':'#f5f6f8'),'--awg-border':color('neutral-03',themeName==='dark'?'#303238':'#e6e8eb'),'--awg-blue':color('ublue-06','#4197ff'),'--awg-green':color('green-06','#39b871'),'--awg-red':color('red-06','#f1656d'),'--awg-orange':color('orange-06','#dda645'),'--awg-neutral':color('neutral-06','#858c96')};
   async function api(path,data){
     const response=await fetch('/proxy/network/awg-native/state',{credentials:'same-origin',cache:'no-store'});
-    if(!response.ok)throw new Error('Служба AmneziaWG недоступна или сессия UniFi истекла.');
+    if(!response.ok)throw new Error('AmneziaWG service is unavailable or the UniFi session has expired.');
     if(data===undefined)return response.json();
     const result=await fetch('/proxy/network/awg-native/'+path,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':response.headers.get('X-CSRF-Token')||''},body:JSON.stringify(data)});
-    const body=await result.json();if(!result.ok)throw new Error(body.error||'Не удалось применить изменения');return body;
+    const body=await result.json();if(!result.ok)throw new Error(body.error||'Failed to apply changes');return body;
   }
   async function refresh(force=false){if(lastOperation.current&&!force)return;const seq=++refreshSeq.current;try{const result=await api('state');if(mounted.current&&seq===refreshSeq.current){setSnapshot(result);setFetchError('')}}catch(e){if(mounted.current&&seq===refreshSeq.current)setFetchError(e.message)}}
   React.useEffect(()=>{mounted.current=true;refresh();dispatch(Networks.Sk());dispatch(Traffic.EO());const interval=setInterval(refresh,2000);return()=>{mounted.current=false;clearInterval(interval)}},[]);
   const rows=(snapshot?.connections||[]).map(c=>{const network=(native||[]).find(n=>n.wireguard_client_configuration_filename===marker(c.id));return {...c,...(changing?.id===c.id?{phase:changing.phase}:{}),network,name:network?.name||c.name,policyList:(policies||[]).filter(p=>network&&p.network_id===network._id)}});
   const selected=rows.find(c=>c.id===form?.id);
   const nameOf=id=>rows.find(c=>c.id===id)?.name||'—';
-  const status=c=>h('span',{className:'awg-status'},h('span',{className:'awg-dot '+c.phase}),stateName[c.phase]||'Проверяется');
+  const status=c=>h('span',{className:'awg-status'},h('span',{className:'awg-dot '+c.phase}),stateName[c.phase]||'Checking');
   const button=(label,onClick,variant='default',disabled=false)=>h(NativeButton,{type:'button',variant,onClick,disabled:!!busy||disabled},label);
   const link=(label,onClick)=>h('button',{type:'button',className:'awg-file',onClick,disabled:!!busy},label);
   const open=c=>{setError('');setConfirm(false);setForm(c?{id:c.id,name:c.name,enabled:c.network?.enabled!==false,backup:c.backup||'',auto_return:c.auto_return!==false,file:null,filename:c.filename}:{id:'',name:'',enabled:true,backup:'',auto_return:true,file:null,filename:''})};
   const close=()=>{if(!busy){setForm(null);setConfirm(false);setError('')}};
   const edit=(key,value)=>setForm(previous=>({...previous,[key]:value}));
-  async function perform(label,fn,transition=null){if(lastOperation.current)return;lastOperation.current=true;refreshSeq.current++;setChanging(transition);setBusy(label);setError('');try{await fn()}catch(e){setError(e.message||e.msg||'UniFi не удалось применить изменение.')}finally{await dispatch(Networks.Sk(undefined,{resolveWithExisting:false})).catch(()=>{});await refresh(true);lastOperation.current=false;if(mounted.current){setBusy('');setChanging(null)}}}
-  async function loadFile(event){const file=event.target.files?.[0];if(!file)return;if(file.size>65536){setError('Размер конфига не должен превышать 64 КБ');return}try{const text=await file.text();if(!text.includes('[Interface]')||!text.includes('[Peer]'))throw new Error('Выберите конфиг AmneziaWG с секциями Interface и Peer.');setForm(previous=>({...previous,file:text,filename:file.name,name:previous.name||file.name.replace(/\.conf$/i,'')}));setError('')}catch(e){setError(e.message)}event.target.value=''}
+  async function perform(label,fn,transition=null){if(lastOperation.current)return;lastOperation.current=true;refreshSeq.current++;setChanging(transition);setBusy(label);setError('');try{await fn()}catch(e){setError(e.message||e.msg||'UniFi failed to apply the change.')}finally{await dispatch(Networks.Sk(undefined,{resolveWithExisting:false})).catch(()=>{});await refresh(true);lastOperation.current=false;if(mounted.current){setBusy('');setChanging(null)}}}
+  async function loadFile(event){const file=event.target.files?.[0];if(!file)return;if(file.size>65536){setError('Configuration must not exceed 64 KB');return}try{const text=await file.text();if(!text.includes('[Interface]')||!text.includes('[Peer]'))throw new Error('Select an AmneziaWG configuration with Interface and Peer sections.');setForm(previous=>({...previous,file:text,filename:file.name,name:previous.name||file.name.replace(/\.conf$/i,'')}));setError('')}catch(e){setError(e.message)}event.target.value=''}
   async function saveForm(){
-    if(!form.name.trim()||form.name.length>64){setError('Введите название длиной до 64 символов.');return}
-    if(!form.id&&!form.file){setError('Загрузите конфиг AmneziaWG.');return}
-    if((!selected?.network||form.enabled)&& (native||[]).filter(n=>n.enabled&&n._id!==selected?.network?._id).length>=i(742220).Ch){setError('Достигнут лимит активных VPN-клиентов UniFi.');return}
-    await perform(form.file?'Проверяем AWG и подключение к интернету…':'Сохраняем настройки…',async()=>{
+    if(!form.name.trim()||form.name.length>64){setError('Enter a name of up to 64 characters.');return}
+    if(!form.id&&!form.file){setError('Upload an AmneziaWG configuration.');return}
+    if((!selected?.network||form.enabled)&& (native||[]).filter(n=>n.enabled&&n._id!==selected?.network?._id).length>=i(742220).Ch){setError('Active UniFi VPN client limit reached.');return}
+    await perform(form.file?'Checking AWG and internet connectivity…':'Saving settings…',async()=>{
       let prepared=null,record=selected?.network;
       if(form.file){prepared=await api('prepare',{id:form.id||undefined,name:form.name.trim(),config:form.file,filename:form.filename});setForm(previous=>({...previous,id:prepared.id,file:null}));}
       if(!record){
         if(!prepared)prepared=await api('profile',{id:form.id});
         const response=await dispatch(Networks.VS({name:form.name.trim(),enabled:form.enabled,purpose:NetworkTypes.rR.VPN_CLIENT,vpn_type:VpnTypes.EF.WIREGUARD_CLIENT,wireguard_client_mode:NetworkTypes.hS.FILE,wireguard_client_configuration_file:prepared.config,wireguard_client_configuration_filename:prepared.filename,interface_mtu_enabled:true,interface_mtu:1280,mss_clamp:NetworkTypes.dY.AUTO,mss_clamp_ipv6:NetworkTypes.dY.AUTO},{},{resolveWithExisting:false}));
         const id=response?.data?.[0]?._id||response?._id;
-        if(!id)throw new Error('UniFi не вернула идентификатор профиля. Обновите список перед повторной попыткой.');
+        if(!id)throw new Error('UniFi did not return a profile ID. Refresh the list before retrying.');
         record={_id:id};
         await api('attach',{id:prepared.id,network_id:id});
       }else{
@@ -126,57 +126,57 @@ function Panel(){
     },selected&&form.enabled!==selected.enabled?{id:selected.id,phase:form.enabled?'pending':'stopping'}:null);
   }
   async function remove(){
-    await perform('Удаляем подключение…',async()=>{
-      if(rows.some(c=>c.backup===selected.id))throw new Error('Подключение используется как резерв. Сначала выберите другой резерв.');
-      if(selected.policyList.length)throw new Error('Сначала переназначьте или удалите связанные политики UniFi.');
+    await perform('Deleting connection…',async()=>{
+      if(rows.some(c=>c.backup===selected.id))throw new Error('This connection is used as a backup. Select another backup first.');
+      if(selected.policyList.length)throw new Error('Reassign or remove associated UniFi policies first.');
       if(selected.network)await dispatch(Networks.wR(selected.network._id,{},false));
       await dispatch(Networks.Sk(undefined,{resolveWithExisting:false}));
-      for(let attempt=0;attempt<8;attempt++){try{await api('delete',{id:selected.id});break}catch(e){if(attempt===7||!e.message.includes('ещё применяет'))throw e;await new Promise(resolve=>setTimeout(resolve,3000))}}
+      for(let attempt=0;attempt<8;attempt++){try{await api('delete',{id:selected.id});break}catch(e){if(attempt===7||!e.message.includes('still applying'))throw e;await new Promise(resolve=>setTimeout(resolve,3000))}}
       setForm(null);setConfirm(false);
     });
   }
-  const editor=form&&h('aside',{className:'awg-drawer','aria-label':'Настройки подключения'},
-    h('div',{className:'awg-drawer-head'},h('h3',null,form.id?'Настройки подключения':'Добавить подключение'),link('Закрыть',close)),
-    h('input',{type:'file',ref:upload,accept:'.conf',hidden:true,onChange:loadFile,'aria-label':'Конфиг AmneziaWG'}),
+  const editor=form&&h('aside',{className:'awg-drawer','aria-label':'Connection settings'},
+    h('div',{className:'awg-drawer-head'},h('h3',null,form.id?'Connection settings':'Add connection'),link('Close',close)),
+    h('input',{type:'file',ref:upload,accept:'.conf',hidden:true,onChange:loadFile,'aria-label':'AmneziaWG configuration'}),
     h('section',{className:'awg-section'},
-      selected&&h(React.Fragment,null,status(selected),selected.phase==='fallback'&&h('p',{className:'awg-small'},'Основной сервер недоступен или ожидает возврата. Используется резерв «'+nameOf(selected.active_exit)+'».'),selected.message&&h('p',{className:'awg-small'},selected.message)),
-      h('div',{className:'awg-field'},h(NativeInput,{label:'Название',variant:'secondary',width:'100%',value:form.name,onChange:e=>edit('name',e?.target?e.target.value:String(e)),disabled:!!busy,maxLength:64})),
-      form.id?h('div',{className:'awg-field'},link(form.filename||'Заменить конфиг',()=>upload.current.click()),form.file&&h('p',{className:'awg-small'},'Новый конфиг будет проверен после сохранения.')):h('div',{className:'awg-upload'},button(form.filename||'Загрузить конфиг .conf',()=>upload.current.click()),h('p',{className:'awg-small'},'Подключение проверится автоматически.')),
-      h('label',{className:'awg-check'},h('input',{type:'checkbox',checked:form.enabled,onChange:e=>edit('enabled',e.target.checked),disabled:!!busy}),'Включить подключение')),
-    form.id&&h('section',{className:'awg-section'},h('h3',null,'Если соединение пропадёт'),
-      h('label',null,h('span',{className:'awg-label'},'Резервное подключение'),h('select',{value:form.backup,onChange:e=>edit('backup',e.target.value),disabled:!!busy},h('option',{value:''},'Не использовать резерв'),rows.filter(c=>c.id!==form.id).map(c=>h('option',{key:c.id,value:c.id},c.name+(c.enabled?'':' · выключено'))))),
-      h('label',{className:'awg-check'},h('input',{type:'checkbox',checked:form.auto_return,onChange:e=>edit('auto_return',e.target.checked),disabled:!!busy}),'Возвращаться на основной'),h('p',{className:'awg-small'},'После трёх успешных проверок подряд.'),
-      selected?.phase==='fallback'&&selected.healthy&&button('Использовать основной',()=>perform('Переключаем…',()=>api('prefer-primary',{id:selected.id})))),
-    selected&&h('section',{className:'awg-section'},h('h3',null,'Политики UniFi'),selected.policyList.length?selected.policyList.map(p=>h('span',{className:'awg-policy',key:p._id},p.description||p.name||'Политика')):h('p',{className:'awg-muted'},'Пока нет политик'),h('div',{className:'awg-field'},h(NativeLink,{to:policyPath},'Настроить политики')),h('p',{className:'awg-small'},'Выберите VPN «'+form.name+'» и включите Kill Switch. Правила продолжат работать при переходе на резерв.')),
-    selected&&h('details',null,h('summary',null,'Диагностика'),h('dl',null,
-      h('dt',null,'Основной сервер'),h('dd',null,selected.healthy?'Доступен':'Недоступен'),
-      h('dt',null,'Трафик идёт через'),h('dd',null,nameOf(selected.active_exit)),
-      h('dt',null,'Внешний IP основного'),h('dd',null,selected.ip||'—'),
-      h('dt',null,'Время HTTPS-проверки'),h('dd',null,selected.healthy?selected.latency+' мс':'—'),
-      h('dt',null,'Последняя проверка'),h('dd',null,ago(selected.checked)),
+      selected&&h(React.Fragment,null,status(selected),selected.phase==='fallback'&&h('p',{className:'awg-small'},'Primary server is unavailable or awaiting recovery. Using backup: '+nameOf(selected.active_exit)+' .'),selected.message&&h('p',{className:'awg-small'},selected.message)),
+      h('div',{className:'awg-field'},h(NativeInput,{label:'Name',variant:'secondary',width:'100%',value:form.name,onChange:e=>edit('name',e?.target?e.target.value:String(e)),disabled:!!busy,maxLength:64})),
+      form.id?h('div',{className:'awg-field'},link(form.filename||'Replace configuration',()=>upload.current.click()),form.file&&h('p',{className:'awg-small'},'The new configuration will be checked after saving.')):h('div',{className:'awg-upload'},button(form.filename||'Upload .conf file',()=>upload.current.click()),h('p',{className:'awg-small'},'The connection will be checked automatically.')),
+      h('label',{className:'awg-check'},h('input',{type:'checkbox',checked:form.enabled,onChange:e=>edit('enabled',e.target.checked),disabled:!!busy}),'Enable connection')),
+    form.id&&h('section',{className:'awg-section'},h('h3',null,'If the connection fails'),
+      h('label',null,h('span',{className:'awg-label'},'Backup connection'),h('select',{value:form.backup,onChange:e=>edit('backup',e.target.value),disabled:!!busy},h('option',{value:''},'No backup'),rows.filter(c=>c.id!==form.id).map(c=>h('option',{key:c.id,value:c.id},c.name+(c.enabled?'':' · disabled'))))),
+      h('label',{className:'awg-check'},h('input',{type:'checkbox',checked:form.auto_return,onChange:e=>edit('auto_return',e.target.checked),disabled:!!busy}),'Return to primary'),h('p',{className:'awg-small'},'After three consecutive successful checks.'),
+      selected?.phase==='fallback'&&selected.healthy&&button('Use primary',()=>perform('Switching…',()=>api('prefer-primary',{id:selected.id})))),
+    selected&&h('section',{className:'awg-section'},h('h3',null,'UniFi policies'),selected.policyList.length?selected.policyList.map(p=>h('span',{className:'awg-policy',key:p._id},p.description||p.name||'Policy')):h('p',{className:'awg-muted'},'No policies yet'),h('div',{className:'awg-field'},h(NativeLink,{to:policyPath},'Configure policies')),h('p',{className:'awg-small'},'Select VPN '+form.name+' and enable Kill Switch. Policies remain active during failover.')),
+    selected&&h('details',null,h('summary',null,'Diagnostics'),h('dl',null,
+      h('dt',null,'Primary server'),h('dd',null,selected.healthy?'Available':'Unavailable'),
+      h('dt',null,'Traffic routed through'),h('dd',null,nameOf(selected.active_exit)),
+      h('dt',null,'Primary public IP'),h('dd',null,selected.ip||'—'),
+      h('dt',null,'HTTPS probe latency'),h('dd',null,selected.healthy?selected.latency+' ms':'—'),
+      h('dt',null,'Last check'),h('dd',null,ago(selected.checked)),
       h('dt',null,'Handshake'),h('dd',null,ago(selected.last_handshake)),
-      h('dt',null,'Получено / отправлено'),h('dd',null,formatBytes(selected.received)+' / '+formatBytes(selected.sent)))),
-    !form.id&&h('p',{className:'awg-small'},'После создания назначьте устройства или сайты через политики UniFi. В этой сборке передаётся IPv4-трафик.'),
-    confirm&&h('div',{className:'awg-notice'},'Удалить подключение «'+form.name+'», его конфиг и внутренний VPN-профиль?',h('div',{className:'awg-actions'},button('Отмена',()=>setConfirm(false)),button('Удалить',remove,'danger'))),
-    !confirm&&h('div',{className:'awg-actions'},selected&&button('Удалить',()=>setConfirm(true),'danger'),button('Отмена',close),button(form.id?(selected?.network?'Сохранить':'Создать профиль UniFi'):'Создать',saveForm,'primary'))
+      h('dt',null,'Received / sent'),h('dd',null,formatBytes(selected.received)+' / '+formatBytes(selected.sent)))),
+    !form.id&&h('p',{className:'awg-small'},'After creation, assign devices or sites using UniFi policies. This build carries IPv4 traffic.'),
+    confirm&&h('div',{className:'awg-notice'},'Delete connection '+form.name+' and its configuration and internal VPN profile?',h('div',{className:'awg-actions'},button('Cancel',()=>setConfirm(false)),button('Delete',remove,'danger'))),
+    !confirm&&h('div',{className:'awg-actions'},selected&&button('Delete',()=>setConfirm(true),'danger'),button('Cancel',close),button(form.id?(selected?.network?'Save':'Create UniFi profile'):'Create',saveForm,'primary'))
   );
   const tableRows=rows.map(c=>h('tr',{key:c.id},
     h('td',null,h('button',{className:'awg-name',type:'button',onClick:()=>open(c),disabled:!!busy},c.name)),
     h('td',null,status(c),c.phase==='fallback'&&h('div',{className:'awg-small'},nameOf(c.active_exit))),
-    h('td',{className:'awg-extra'},c.backup?nameOf(c.backup):'Не выбран'),
-    h('td',{className:'awg-extra'},link(c.policyList.length||'Нет',()=>open(c)))
+    h('td',{className:'awg-extra'},c.backup?nameOf(c.backup):'Not selected'),
+    h('td',{className:'awg-extra'},link(c.policyList.length||'None',()=>open(c)))
   ));
   const table=h('table',null,
-    h('thead',null,h('tr',null,h('th',null,'Название'),h('th',null,'Состояние'),h('th',{className:'awg-extra'},'Резерв'),h('th',{className:'awg-extra'},'Политики'))),
+    h('thead',null,h('tr',null,h('th',null,'Name'),h('th',null,'Status'),h('th',{className:'awg-extra'},'Backup'),h('th',{className:'awg-extra'},'Policies'))),
     h('tbody',null,tableRows));
-  const empty=h('div',{className:'awg-empty'},h('h3',null,snapshot?'Ваше первое подключение':'Загрузка…'),h('p',null,'Загрузите готовый конфиг AmneziaWG. Мы проверим соединение и создадим VPN-профиль для политик UniFi.'),snapshot&&button('Добавить подключение',()=>open(null),'primary'));
+  const empty=h('div',{className:'awg-empty'},h('h3',null,snapshot?'Your first connection':'Loading…'),h('p',null,'Upload an AmneziaWG configuration. The connection will be checked and a VPN profile created for UniFi policies.'),snapshot&&button('Add connection',()=>open(null),'primary'));
   style['--awg-secondary']=color('neutral-08',themeName==='dark'?'#b7bcc2':'#676f79');
   const list=h('div',{className:'awg-list'},rows.length?h(Statistics,{rows,onOpen:open,theme:themeName,status}):empty);
   return h(NativeLayout,{selectedSection:'amnezia'},h('div',{'data-awg-panel':'',style:{...style,'--awg-radius':i(309130).kc}},h('style',null,CSS),
-    h('div',{className:'awg-top'},h('div',null,h('h2',null,'AmneziaWG Client'),h('p',{className:'awg-muted'},'Подключения AmneziaWG и резервирование')),h('div',{className:'awg-top-actions'},button('Добавить подключение',()=>{setTab('connections');open(null)},'primary',rows.length>=(snapshot?.limit||4)),h('button',{type:'button',className:'awg-gear',title:'Настройки','aria-label':'Настройки AmneziaWG','aria-pressed':tab==='settings',disabled:!!busy,onClick:()=>{setTab(tab==='settings'?'connections':'settings');setForm(null)}},h('svg',{width:20,height:20,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.5,'aria-hidden':true},h('path',{d:'M9.5 3h5l.5 3 2 1.2 2.8-1 2.5 4.3L20 12l.3 2.4 2 2-2.5 4.3-2.8-1-2 1.2-.5 3h-5l-.5-3-2-1.2-2.8 1-2.5-4.3 2-2L4 12l-2.3-1.5 2.5-4.3 2.8 1L9 6z',transform:'translate(2 0) scale(.83)'}),h('circle',{cx:12,cy:12,r:3}))))),
-    tab==='settings'?h('div',{className:'awg-tabs'},h('button',{type:'button',onClick:()=>setTab('connections')},'‹ К подключениям'),h('span',null,'Настройки')):h('div',{className:'awg-tabs',role:'tablist','aria-label':'AmneziaWG'},['connections','events'].map(value=>h('button',{type:'button',role:'tab','aria-selected':tab===value,key:value,onClick:()=>{if(!busy){setTab(value);setForm(null);setConfirm(false)}}},value==='connections'?'Подключения':'События'))),
+    h('div',{className:'awg-top'},h('div',null,h('h2',null,'AmneziaWG Client'),h('p',{className:'awg-muted'},'AmneziaWG connections and failover')),h('div',{className:'awg-top-actions'},button('Add connection',()=>{setTab('connections');open(null)},'primary',rows.length>=(snapshot?.limit||4)),h('button',{type:'button',className:'awg-gear',title:'Settings','aria-label':'AmneziaWG settings','aria-pressed':tab==='settings',disabled:!!busy,onClick:()=>{setTab(tab==='settings'?'connections':'settings');setForm(null)}},h('svg',{width:20,height:20,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.5,'aria-hidden':true},h('path',{d:'M9.5 3h5l.5 3 2 1.2 2.8-1 2.5 4.3L20 12l.3 2.4 2 2-2.5 4.3-2.8-1-2 1.2-.5 3h-5l-.5-3-2-1.2-2.8 1-2.5-4.3 2-2L4 12l-2.3-1.5 2.5-4.3 2.8 1L9 6z',transform:'translate(2 0) scale(.83)'}),h('circle',{cx:12,cy:12,r:3}))))),
+    tab==='settings'?h('div',{className:'awg-tabs'},h('button',{type:'button',onClick:()=>setTab('connections')},'‹ Back to connections'),h('span',null,'Settings')):h('div',{className:'awg-tabs',role:'tablist','aria-label':'AmneziaWG'},['connections','events'].map(value=>h('button',{type:'button',role:'tab','aria-selected':tab===value,key:value,onClick:()=>{if(!busy){setTab(value);setForm(null);setConfirm(false)}}},value==='connections'?'Connections':'Events'))),
     (error||fetchError||snapshot?.error)&&h('div',{className:'awg-error',role:'alert'},error||fetchError||snapshot.error),busy&&h('div',{className:'awg-notice',role:'status'},busy),
-    tab==='settings'?h(Settings):tab==='connections'?h('div',{className:'awg-grid'+(form?' awg-editing':'')},list,editor):h('ul',{className:'awg-events'},(snapshot?.events||[]).length?snapshot.events.map((event,index)=>h('li',{key:index},h('time',null,new Date(event.time*1000).toLocaleTimeString()),h('div',null,event.name+': '+event.message))):h('li',null,'Событий пока нет')),
-    h('footer',{className:'awg-footer'},h('span',null,'Тестовая версия 0.3.5 · IPv4'),h('a',{href:'https://github.com/iskyneon/amnezia-unifi',target:'_blank',rel:'noopener noreferrer'},'Maintained fork: iskyneon'))
+    tab==='settings'?h(Settings):tab==='connections'?h('div',{className:'awg-grid'+(form?' awg-editing':'')},list,editor):h('ul',{className:'awg-events'},(snapshot?.events||[]).length?snapshot.events.map((event,index)=>h('li',{key:index},h('time',null,new Date(event.time*1000).toLocaleTimeString()),h('div',null,event.name+': '+event.message))):h('li',null,'No events yet')),
+    h('footer',{className:'awg-footer'},h('span',null,'Experimental release 0.3.5 · IPv4'),h('a',{href:'https://github.com/iskyneon/amnezia-unifi',target:'_blank',rel:'noopener noreferrer'},'Maintained fork: iskyneon'))
   ));
 }
