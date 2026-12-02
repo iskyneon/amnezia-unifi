@@ -24,9 +24,9 @@
     },
     "architecture": {
       "en": {
-        "title": "How UniFi-AmneziaWG works — WireGuard, routing and failover",
+        "title": "How amnezia-unifi works — WireGuard, routing and failover",
         "heading": "Familiar policies.\nA different VPN transport.",
-        "description": "UniFi-AmneziaWG 0.3.6 architecture: a local WireGuard adapter, the awgm network namespace, AmneziaWG engine, failover and recovery.",
+        "description": "amnezia-unifi 0.3.6 architecture: a local WireGuard adapter, the awgm network namespace, AmneziaWG engine, failover and recovery.",
         "lead": "A source-based explanation of version 0.3.6: how traffic reaches AmneziaWG through a native UniFi VPN profile.",
         "label": "Architecture"
       }
@@ -35,16 +35,16 @@
       "en": {
         "title": "AmneziaWG for UniFi FAQ — DNS, IPv6, failover and updates",
         "heading": "Before you install.",
-        "description": "UniFi-AmneziaWG FAQ: VPN server requirements, IPv6, unifi.ui.com, DNS, backup connections, remote access and UniFi updates.",
+        "description": "amnezia-unifi FAQ: VPN server requirements, IPv6, unifi.ui.com, DNS, backup connections, remote access and UniFi updates.",
         "lead": "Practical limitations and integration behavior worth understanding before installation.",
         "label": "FAQ"
       }
     },
     "citation": {
       "en": {
-        "title": "UniFi-AmneziaWG — author, source code and citation",
+        "title": "amnezia-unifi — author, source code and citation",
         "heading": "Reference the project.",
-        "description": "UniFi-AmneziaWG by Roman Tselischev (DjGreeZ): version 0.3.6, release date, source code and permanent citation links.",
+        "description": "amnezia-unifi by Roman Tselischev (DjGreeZ): version 0.3.6, release date, source code and permanent citation links.",
         "lead": "Version information and permanent links for articles, tutorials and technical reviews.",
         "label": "About & citation"
       }

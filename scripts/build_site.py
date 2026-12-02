@@ -32,7 +32,7 @@ def render(lang, key, page):
     content = source.replace('{{base}}', PREFIX).replace('{{langbase}}', local(lang)).replace('{{version}}', VERSION).replace('{{awg_version}}', AWG_VERSION)
     project_id = BASE + '#project'
     schema = {'@context': 'https://schema.org', '@graph': [
-        {'@type': 'SoftwareSourceCode', '@id': project_id, 'name': 'UniFi-AmneziaWG',
+        {'@type': 'SoftwareSourceCode', '@id': project_id, 'name': 'amnezia-unifi',
          'description': PAGES['home'][lang]['description'], 'version': VERSION,
          'codeRepository': REPO, 'url': BASE, 'runtimePlatform': 'UniFi OS on ARM64 Linux',
          'programmingLanguage': ['Python', 'JavaScript', 'Shell'],
@@ -44,7 +44,7 @@ def render(lang, key, page):
     ]}
     if key != 'home':
         schema['@graph'].append({'@type': 'BreadcrumbList', 'itemListElement': [
-            {'@type': 'ListItem', 'position': 1, 'name': 'UniFi-AmneziaWG', 'item': url(lang)},
+            {'@type': 'ListItem', 'position': 1, 'name': 'amnezia-unifi', 'item': url(lang)},
             {'@type': 'ListItem', 'position': 2, 'name': page['label'], 'item': canonical}]})
     tags = ''.join(f'<meta name="{name}" content="{escape(VERIFY.get(key, ""), quote=True)}">\n' for key, name in [('google', 'google-site-verification'), ('yandex', 'yandex-verification')] if VERIFY.get(key))
     alternates = ''
@@ -65,20 +65,20 @@ def render(lang, key, page):
         </section><div class="wrap home-content">{content}</div></main>'''
     else:
         toc = ''.join(f'<a href="#{ident}">{re.sub("<[^>]+>", "", text)}</a>' for ident, text in re.findall(r'<h2 id="([^"]+)">(.*?)</h2>', content))
-        main = f'''<main id="main" class="wrap docs-layout"><aside class="docs-sidebar"><p class="eyebrow">{'DOCUMENTATION'}</p><nav aria-label="{'Documentation sections'}">{nav}</nav><div class="sidebar-version">v{VERSION}<br><span>{'Based on release source'}</span></div></aside><article class="article"><header class="article-header"><p class="eyebrow">UNIFI-AMNEZIAWG / {escape(page['label'].upper())}</p><h1>{heading}</h1><p class="lead">{escape(page['lead'])}</p><p class="updated">{'Source reviewed'} · <time datetime="{CONFIG['updated']}">{CONFIG['updated']}</time></p></header><nav class="toc" aria-label="{'On this page'}">{toc}</nav><div class="prose">{content}</div></article></main>'''
+        main = f'''<main id="main" class="wrap docs-layout"><aside class="docs-sidebar"><p class="eyebrow">{'DOCUMENTATION'}</p><nav aria-label="{'Documentation sections'}">{nav}</nav><div class="sidebar-version">v{VERSION}<br><span>{'Based on release source'}</span></div></aside><article class="article"><header class="article-header"><p class="eyebrow">AMNEZIA-UNIFI / {escape(page['label'].upper())}</p><h1>{heading}</h1><p class="lead">{escape(page['lead'])}</p><p class="updated">{'Source reviewed'} · <time datetime="{CONFIG['updated']}">{CONFIG['updated']}</time></p></header><nav class="toc" aria-label="{'On this page'}">{toc}</nav><div class="prose">{content}</div></article></main>'''
     return f'''<!doctype html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{escape(page['title'])}</title><meta name="description" content="{escape(page['description'], quote=True)}">
 <meta name="theme-color" content="#f5f6f2"><link rel="canonical" href="{canonical}">
 
-<meta property="og:type" content="website"><meta property="og:site_name" content="UniFi-AmneziaWG"><meta property="og:locale" content="{'ru_RU' if False else 'en_US'}">
+<meta property="og:type" content="website"><meta property="og:site_name" content="amnezia-unifi"><meta property="og:locale" content="en_US">
 <meta property="og:title" content="{escape(page['title'], quote=True)}"><meta property="og:description" content="{escape(page['description'], quote=True)}"><meta property="og:url" content="{canonical}">
-<meta property="og:image" content="{BASE}assets/banner.png"><meta property="og:image:width" content="1672"><meta property="og:image:height" content="941"><meta property="og:image:alt" content="{'AmneziaWG on UniFi project banner; requires an AWG'} {AWG_VERSION}{'' if False else ' configuration'}">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{BASE}assets/banner.png"><meta name="twitter:image:alt" content="{'AmneziaWG on UniFi; requires an AWG'} {AWG_VERSION}{'' if False else ' configuration'}">
+<meta property="og:image" content="{BASE}assets/banner.png"><meta property="og:image:width" content="1672"><meta property="og:image:height" content="941"><meta property="og:image:alt" content="{'AmneziaWG on UniFi project banner; requires an AWG'} {AWG_VERSION} configuration">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="{BASE}assets/banner.png"><meta name="twitter:image:alt" content="{'AmneziaWG on UniFi; requires an AWG'} {AWG_VERSION} configuration">
 <link rel="icon" type="image/svg+xml" href="{PREFIX}assets/favicon.svg"><link rel="stylesheet" href="{PREFIX}assets/site.css">
 {tags}<script type="application/ld+json">{json.dumps(schema, ensure_ascii=False).replace('</', '<\\/')}</script><script src="{PREFIX}assets/site.js" defer></script>
 </head><body><a class="skip-link" href="#main">{'Skip to content'}</a>
-<header class="site-header"><div class="wrap header-inner"><a class="brand" href="{local(lang)}" aria-label="UniFi-AmneziaWG {'home'}"><span class="brand-mark" aria-hidden="true">a<span>↗</span></span><span>UniFi<span class="brand-slash">/</span>AmneziaWG</span></a><nav class="main-nav" aria-label="{'Main navigation'}">{nav}</nav><div class="header-actions">{language}<a class="github-link" href="{REPO}" aria-label="GitHub repository">GitHub <span aria-hidden="true">↗</span></a></div></div></header>
+<header class="site-header"><div class="wrap header-inner"><a class="brand" href="{local(lang)}" aria-label="amnezia-unifi {'home'}"><span class="brand-mark" aria-hidden="true">a<span>↗</span></span><span>UniFi<span class="brand-slash">/</span>AmneziaWG</span></a><nav class="main-nav" aria-label="{'Main navigation'}">{nav}</nav><div class="header-actions">{language}<a class="github-link" href="{REPO}" aria-label="GitHub repository">GitHub <span aria-hidden="true">↗</span></a></div></div></header>
 <div class="protocol-notice"><div class="wrap"><strong>{'Requires an'} AmneziaWG {AWG_VERSION} { '.conf configuration.'}</strong><span>{'Integration version:'} {VERSION}.</span><a href="{local(lang, 'installation')}#config">{'Get a configuration'} →</a></div></div>
 {main}
 <footer class="site-footer wrap"><div><a class="footer-brand" href="{local(lang)}">UniFi / AmneziaWG</a><p>{'Independent integration. Not affiliated with Ubiquiti.'}</p><p>Maintained fork: <a href="https://github.com/iskyneon/amnezia-unifi">iskyneon</a></p></div><nav aria-label="{'More links'}"><a href="{release}">{'Release'} v{VERSION}</a><a href="{REPO}/issues">{'Report an issue'}</a><a href="{local(lang, 'citation')}">{'How to cite'}</a></nav></footer>
@@ -86,6 +86,8 @@ def render(lang, key, page):
 
 def main():
     OUT.mkdir(exist_ok=True)
+    if (OUT / 'en').exists():
+        shutil.rmtree(OUT / 'en')
     shutil.copytree(SOURCE / 'assets', OUT / 'assets', dirs_exist_ok=True)
     urls = []
     for lang in ['en']:
@@ -98,7 +100,7 @@ def main():
     sitemap += ''.join(f'  <url><loc>{escape(u)}</loc><lastmod>{CONFIG["updated"]}</lastmod></url>\n' for u in urls) + '</urlset>\n'
     (OUT / 'sitemap.xml').write_text(sitemap, encoding='utf-8', newline='\n')
     (OUT / '.nojekyll').write_text('', encoding='utf-8')
-    (OUT / '404.html').write_text(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>404 — UniFi-AmneziaWG</title><link rel="stylesheet" href="{PREFIX}assets/site.css"></head><body><main class="wrap not-found"><p class="eyebrow">404 / UNIFI-AMNEZIAWG</p><h1>Page not found.</h1><p><a href="{PREFIX}">Home</a></p></main></body></html>', encoding='utf-8', newline='\n')
+    (OUT / '404.html').write_text(f'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>404 — amnezia-unifi</title><link rel="stylesheet" href="{PREFIX}assets/site.css"></head><body><main class="wrap not-found"><p class="eyebrow">404 / AMNEZIA-UNIFI</p><h1>Page not found.</h1><p><a href="{PREFIX}">Home</a></p></main></body></html>', encoding='utf-8', newline='\n')
     print(f'Built {len(urls)} pages + 404, sitemap and assets in {OUT}')
 
 if __name__ == '__main__':

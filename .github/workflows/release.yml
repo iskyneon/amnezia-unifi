@@ -2,6 +2,7 @@ name: Build and publish amnezia-unifi
 
 on:
   push:
+    branches: [main]
     paths:
       - '.github/workflows/release.yml'
   workflow_dispatch:
@@ -14,15 +15,30 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build distribution
+      - name: Validate source and build
         run: |
+          python3 -m compileall -q src
+          for f in src/*.js; do node --check "$f"; done
+          for f in install.sh src/*.sh; do sh -n "$f"; done
+          (cd src && python3 -m unittest discover -v)
+          python3 scripts/build_site.py
+          python3 scripts/check_site.py
           python3 src/build.py
           cd src/dist
-          sha256sum -c amnezia-unifi-v0.3.5.sha256
-          sh amnezia-unifi-v0.3.5.run --extract "$RUNNER_TEMP/awg-payload"
+          sha256sum -c amnezia-unifi-v0.3.6.sha256
+          sh amnezia-unifi-v0.3.6.run --extract "$RUNNER_TEMP/awg-payload"
           cmp install.sh ../../install.sh
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v0.3.5 src/dist/amnezia-unifi-v0.3.5.run src/dist/amnezia-unifi-v0.3.5-source.tar.gz src/dist/amnezia-unifi-v0.3.5.sha256 --target "$GITHUB_SHA" --title "amnezia-unifi v0.3.5" --notes "Initial release of the iskyneon distribution." --latest
+          gh release create v0.3.6 src/dist/amnezia-unifi-v0.3.6.run src/dist/amnezia-unifi-v0.3.6-source.tar.gz src/dist/amnezia-unifi-v0.3.6.sha256 --target "$GITHUB_SHA" --title "amnezia-unifi v0.3.6" --notes "English-language application and documentation." --latest
+      - name: Publish generated documentation
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A docs
+          if ! git diff --cached --quiet; then
+            git commit -m "Regenerate English documentation for v0.3.6"
+            git push origin HEAD:main
+          fi
