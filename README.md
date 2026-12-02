@@ -69,4 +69,4 @@ To remove retained configurations and keys as well, use `sh /data/awg-native/uni
 
 - [amneziawg-go](https://github.com/amnezia-vpn/amneziawg-go)
 - [amneziawg-tools](https://github.com/amnezia-vpn/amneziawg-tools)
-- [UniFi-AmneziaWG (original project)](https://github.com/DjGreeZ/UniFi-AmneziaWG)
+- [DjGreeZ/UniFi-AmneziaWG](https://github.com/DjGreeZ/UniFi-AmneziaWG)
