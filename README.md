@@ -61,4 +61,4 @@ Refresh the UniFi page afterward.
 
 ## Build
 
-Run `python3 src/build.py` from the repository root. Packages are written to `src/dist/`. Source code and bundled engine licenses are under `src/`. Release archives are available in GitHub Releases. Original integration attribution is retained in CITATION.cff.
+Run `python3 src/build.py` from the repository root. Packages are written to `src/dist/`. Source code and bundled engine licenses are under `src/`. Release archives are available in GitHub Releases.
