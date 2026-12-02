@@ -10,8 +10,6 @@ Manage up to four VPN connections, assign native UniFi routing policies, configu
 ![protocol](https://img.shields.io/badge/AmneziaWG-3.1-blue)
 ![platform](https://img.shields.io/badge/platform-UniFi%20OS-informational)
 ![architecture](https://img.shields.io/badge/architecture-ARM64-informational)
-![network](https://img.shields.io/badge/network-IPv4-informational)
-[![build](https://github.com/iskyneon/amnezia-unifi/actions/workflows/release.yml/badge.svg?branch=main)](https://github.com/iskyneon/amnezia-unifi/actions/workflows/release.yml)
 
 ---
 
