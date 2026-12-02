@@ -2,8 +2,6 @@
 
 AmneziaWG 3.1 integration with the native UniFi VPN interface. Create up to four connections, assign UniFi routing policies, configure failover and view traffic statistics, availability history and events.
 
-[Project website](https://iskyneon.github.io/amnezia-unifi/) · [Installation](https://iskyneon.github.io/amnezia-unifi/installation/) · [Architecture](https://iskyneon.github.io/amnezia-unifi/architecture/) · [Releases](https://github.com/iskyneon/amnezia-unifi/releases)
-
 > Integration version: **0.3.6**. Requires a native AmneziaWG **3.1** .conf file. The protocol and integration versions are separate.
 
 A native local WireGuard profile is automatically created when an AWG configuration is imported. Select this profile in UniFi routing policies. Failover does not require changing policies.
@@ -18,7 +16,7 @@ This independent experimental integration is not affiliated with Ubiquiti. Insta
 | UDM | 5.1.33+ | 10.6.101+ |
 | UDM Pro | 5.1.34+ | 10.6.109+ |
 | UDM / UDM Pro Max | 6.0.17 | 11.0.99 |
-| UCG Ultra | 5.1.33 | 10.6.101 (installation tested; cloud menu unavailable) |
+| UCG Ultra | 5.1.33 | 10.6.101 |
 
 Minimum: ARM64, UniFi OS 5.1.33 and Network 10.6.101. Network 10 and 11 interface structures are checked during installation. Newer versions are not guaranteed compatible. Automatic OS and Network updates have not been tested; disable them before installation.
 
