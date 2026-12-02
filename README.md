@@ -35,8 +35,7 @@ curl -fsSL https://raw.githubusercontent.com/iskyneon/amnezia-unifi/main/install
 sh /tmp/awg-install.sh
 ```
 
-The downloader selects the version-specific release installer and verifies its SHA-256 checksum. No compiler is required on the gateway. Installed files are under /data/awg-native; original UI assets are backed up. Upgrade from 0.3.x by repeating installation; existing connection settings and keys are retained. For 0.2.x, export configurations, remove associated policies and profiles, uninstall the old integration with --purge, then reinstall.
-
+The downloader selects the version-specific release installer and verifies its SHA-256 checksum. No compiler is required on the gateway. Installed files are under /data/awg-native; original UI assets are backed up.
 ## Configure
 
 1. Export a native AWG 3.1 .conf from your server or provider.
