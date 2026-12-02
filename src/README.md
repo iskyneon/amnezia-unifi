@@ -2,7 +2,7 @@
 
 > **Добавлена поддержка UniFi OS 6.0.17 / UniFi Network 11.0.99.**
 
-[Сайт проекта](https://djgreez.github.io/UniFi-AmneziaWG/) · [Как установить AmneziaWG на UniFi](https://djgreez.github.io/UniFi-AmneziaWG/installation/) · [Как работает](https://djgreez.github.io/UniFi-AmneziaWG/architecture/) · [English setup guide](https://djgreez.github.io/UniFi-AmneziaWG/en/installation/)
+[Сайт проекта](https://iskyneon.github.io/amnezia-unifi/) · [Как установить AmneziaWG на UniFi](https://iskyneon.github.io/amnezia-unifi/installation/) · [Как работает](https://iskyneon.github.io/amnezia-unifi/architecture/) · [English setup guide](https://iskyneon.github.io/amnezia-unifi/en/installation/)
 
 AmneziaWG в штатном интерфейсе UDR7/UDM/UDM Pro/UDM SE итд. Можно добавить до четырёх подключений, назначить каждому свои политики UniFi и выбрать резервный сервер. В панели есть статистика, история доступности и события переключения.
 
@@ -35,7 +35,7 @@ AmneziaWG в штатном интерфейсе UDR7/UDM/UDM Pro/UDM SE итд.
 Подключитесь к роутеру по SSH от `root` и выполните команду на нём:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/DjGreeZ/UniFi-AmneziaWG/v0.3.5/install.sh -o /tmp/awg-install.sh && sh /tmp/awg-install.sh
+curl -fsSL https://raw.githubusercontent.com/iskyneon/amnezia-unifi/main/install.sh -o /tmp/awg-install.sh && sh /tmp/awg-install.sh
 ```
 
 В `/data/awg-native` устанавливаются движки AWG, панель, службы запуска и восстановления. Оригинальные файлы интерфейса сохраняются для удаления. Компилировать ничего не нужно.
@@ -71,4 +71,4 @@ sh /data/awg-native/uninstall.sh --purge
 
 После удаления обновите страницу.
 
-Код, исходники движков и лицензии — в архиве `AmneziaWG-UniFi-v0.3.5-source.tar.gz` на [странице релиза](https://github.com/DjGreeZ/UniFi-AmneziaWG/releases/tag/v0.3.5).
+Код, исходники движков и лицензии — в архиве `AmneziaWG-UniFi-v0.3.5-source.tar.gz` на [странице релиза](https://github.com/iskyneon/amnezia-unifi/releases/tag/v0.3.5).

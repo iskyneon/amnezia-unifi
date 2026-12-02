@@ -2,7 +2,7 @@
 set -eu
 @@CONSOLE@@
 ui_init install @@VERSION@@
-BASE=https://raw.githubusercontent.com/DjGreeZ/UniFi-AmneziaWG/v@@VERSION@@
+BASE=https://github.com/iskyneon/amnezia-unifi/releases/download/v@@VERSION@@
 FILE=AmneziaWG-UniFi-v@@VERSION@@.run
 AWG_UI_TEMP=$(mktemp -d /tmp/awg-download.XXXXXX)
 cd "$AWG_UI_TEMP"
