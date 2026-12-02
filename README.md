@@ -65,10 +65,8 @@ sh /data/awg-native/uninstall.sh
 
 To remove retained configurations and keys as well, use `sh /data/awg-native/uninstall.sh --purge`. Refresh the UniFi page afterward.
 
-## Engine builds and releases
+## Upstream
 
-GitHub Actions builds amneziawg-go from the current upstream default branch and awg from the latest published stable amneziawg-tools release, on a native ARM64 runner. The workflow records exact Git revisions, toolchain versions and SHA-256 hashes in src/bin/versions.json; matching source archives are stored in src/source. Both binaries are statically linked and tested before publishing. Upstream changes do not silently replace an existing release: dispatch the release workflow for a new integration version. Check the Actions log and release manifest for actual build results.
-
-Upstream: [amneziawg-go](https://github.com/amnezia-vpn/amneziawg-go) · [amneziawg-tools](https://github.com/amnezia-vpn/amneziawg-tools).
-
-To package the committed binaries locally: `python3 src/build.py`. Output is in src/dist. CI also runs Python unit tests, JavaScript and shell syntax checks, isolated Linux dataplane tests, documentation generation and installer extraction/checksum verification. Linux CI is not a substitute for testing on physical UniFi gateways.
+- [amneziawg-go](https://github.com/amnezia-vpn/amneziawg-go)
+- [amneziawg-tools](https://github.com/amnezia-vpn/amneziawg-tools)
+- [DjGreeZ/UniFi-AmneziaWG](https://github.com/DjGreeZ/UniFi-AmneziaWG)
