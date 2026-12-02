@@ -1,13 +1,13 @@
 {
   "architecture": "linux/arm64",
-  "built_at": "2026-12-02T18:24:20.440688+00:00",
+  "built_at": "2026-12-02T18:29:05.343801+00:00",
   "go_toolchain": "go version go1.25.14 linux/arm64",
   "c_toolchain": "13.3.0",
   "components": {
     "amneziawg-go": {
       "commit": "08fe3d33bbb116be09a6183d02609311b8b0c9e8",
       "tag": null,
-      "sha256": "f1ee39d1ab7eb6f434cf17d2b26d37b82dd56009846df3de2569b29e079287f9",
+      "sha256": "be591b5caa2661aafcfaa3cb7e535914f7b5ef14570131f42b1bde96726f06cd",
       "source_sha256": "fc0efd155ff5b44b8bcb1f7d597f24bb7417f29a708cde42cf141f474029e705"
     },
     "awg": {
