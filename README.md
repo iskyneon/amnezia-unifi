@@ -46,6 +46,19 @@ The downloader selects the version-specific release installer and verifies its S
 
 Failover retains the native routing profile. Connectivity checks require 1.1.1.1 in AllowedIPs. Configure client DNS in UniFi; the imported file does not configure LAN DNS. IPv6 tunneling is not supported. The four active-client limit includes other UniFi VPN clients.
 
+## Bulk policy management (experimental)
+
+Open **Settings → VPN → AmneziaWG Client → Policies** in the local UniFi interface.
+
+- Search and filter native Policy-Based Routing rules by their current interface, then select individual or all visible rules.
+- Reassign selected rules to an existing enabled VPN profile (including AmneziaWG), or explicitly enable/disable policies or their Kill Switch.
+- Review the exact changes before applying. Existing destinations, device selectors and other rule fields are preserved.
+- Each change is verified by reading the rule back. Processing stops on the first failure or conflicting edit.
+- The rollback journal is stored in the current browser for the active site. Restore it before another batch, or explicitly discard it. Clearing browser storage removes rollback information. A batch is not atomic.
+- Reassignment of rules with explicit next hops or additional interface fields is deliberately blocked. WAN destinations are not offered in this version.
+
+Use a non-critical policy first. This feature uses the internal UniFi Network API and has not yet been validated on physical Network 10/11 gateways. Disabling a route or Kill Switch can send traffic outside the VPN. The remote standalone panel does not expose policy editing.
+
 ## Architecture and recovery
 
 The native WireGuard profile connects to a local adapter; the AWG userspace engine runs in an isolated network namespace. The integration manages the engine, routing, panel, statistics and failover. Recovery services restore supported integration assets after disruption. Remote panel access is optional and disabled by default; it uses separate authentication, an IP/subnet allowlist and self-signed HTTPS. A reachable address and port are required.

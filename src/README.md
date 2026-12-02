@@ -2,7 +2,7 @@
 
 AmneziaWG 3.1 client integration for UniFi gateways, with native VPN routing policies, up to four connections, failover, traffic statistics, availability history and recovery.
 
-**Integration release: 0.3.9** · **Protocol: AmneziaWG 3.1** · Linux ARM64 · IPv4
+**Integration release: 0.4.0** · **Protocol: AmneziaWG 3.1** · Linux ARM64 · IPv4
 
 ![Amnezia UniFi panel](https://raw.githubusercontent.com/iskyneon/amnezia-unifi/main/assets/panel.png)
 
@@ -39,6 +39,19 @@ The downloader selects the version-specific release installer and verifies its S
 5. Optionally add a separate connection with its own key and select it as backup.
 
 Failover retains the native routing profile. Connectivity checks require 1.1.1.1 in AllowedIPs. Configure client DNS in UniFi; the imported file does not configure LAN DNS. IPv6 tunneling is not supported. The four active-client limit includes other UniFi VPN clients.
+
+## Bulk policy management (experimental)
+
+Open **Settings → VPN → AmneziaWG Client → Policies** in the local UniFi interface.
+
+- Search and filter native Policy-Based Routing rules by their current interface, then select individual or all visible rules.
+- Reassign selected rules to an existing enabled VPN profile (including AmneziaWG), or explicitly enable/disable policies or their Kill Switch.
+- Review the exact changes before applying. Existing destinations, device selectors and other rule fields are preserved.
+- Each change is verified by reading the rule back. Processing stops on the first failure or conflicting edit.
+- The rollback journal is stored in the current browser for the active site. Restore it before another batch, or explicitly discard it. Clearing browser storage removes rollback information. A batch is not atomic.
+- Reassignment of rules with explicit next hops or additional interface fields is deliberately blocked. WAN destinations are not offered in this version.
+
+Use a non-critical policy first. This feature uses the internal UniFi Network API and has not yet been validated on physical Network 10/11 gateways. Disabling a route or Kill Switch can send traffic outside the VPN. The remote standalone panel does not expose policy editing.
 
 ## Architecture and recovery
 
