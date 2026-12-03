@@ -134,7 +134,7 @@ A backup connection provides an alternative tunnel for traffic assigned to the p
 
 Each enabled tunnel is checked independently, including while its traffic is routed through a backup. The check endpoint must be reachable through the tunnel.
 
-**Blue Failover** identifies the active backup exit; Health Check history displays service availability, including blue Failover; hover to inspect independently measured primary tunnel health. Existing service history is retained. Service availability includes time served by the backup. Independent primary-health tooltip details are available for observations recorded since 0.4.5.
+**Blue Failover** identifies the active backup exit; Health Check history displays service availability, including blue Failover; hover to inspect independently measured primary tunnel health. Existing service history is retained. Service availability includes time served by the backup.
 
 Failover runs on the gateway and does not require an open browser. Existing sessions may be interrupted when the public exit changes. A successful tunnel probe does not by itself prove end-to-end connectivity for every LAN client.
 
