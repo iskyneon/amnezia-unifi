@@ -107,6 +107,14 @@ BINDINGS11_1 = {
 }
 
 
+# Network 11.1.61 native component contracts, verified against active UI assets.
+BINDINGS11_1_61 = {**BINDINGS11_1,
+    997872: (896348, ('A',), ('stateIcon', 'variant')),
+    206725: (215216, ('A',), ('arrowSize', 'onChange', 'placeholder')),
+    11203: (252914, ('Ay',), ('desktop-color-ublue-06-dark',)),
+    909452: (793876, ('A',), ('speedTestData', 'animationBuffer')),
+}
+
 def has_export(body, name):
     # The newer bundler emits both getter objects and [name, kind, value]
     # arrays. Match the requested name exactly in either representation.
@@ -123,10 +131,10 @@ def validate_contract(index, number, exports=(), markers=()):
 
 def split_bindings(index):
     # The React wrapper is the profile discriminator, checked again below.
-    bindings = BINDINGS11 if 602086 in index else BINDINGS11_1
+    bindings = BINDINGS11 if 602086 in index else (BINDINGS11_1_61 if 896348 in index and 664439 not in index else BINDINGS11_1)
     for number, exports, markers in bindings.values():
         validate_contract(index, number, exports, markers)
-    if bindings is BINDINGS11_1:
+    if bindings is not BINDINGS11:
         validate_contract(index, 368340, (), ('createElement=', 'useState=', 'useContext='))
         validate_contract(index, 186815, ('A2', 'gI', 'RR'), ('networkconf', '"_id"'))
         # Network now inlines the native active-client limit instead of
@@ -204,7 +212,7 @@ def adapt_modules11(modules, files):
     panel = once(panel, ', Routes=i(969288)', '')
     panel = once(panel, 'policyPath=usePath(`${Routes.p7}?${Routes.Rp}=${Routes.HJ}`)',
                  'policyPath=usePath()("[site]/settings/policy-table")')
-    if bindings is BINDINGS11_1:
+    if bindings is not BINDINGS11:
         panel = once(panel, 'i(742220).Ch', '8')
         chart_chunks = dependency_chunks(index, files, [bindings[909452][0]])
     else:
@@ -234,7 +242,7 @@ def patch11(originals, modules, files):
     index = module_index(files)
     bindings = split_bindings(index)
     load = lazy[2]
-    if bindings is BINDINGS11_1:
+    if bindings is not BINDINGS11:
         chunks = dependency_chunks(index, files, [x[0] for x in bindings.values()])
         load = 'Promise.all([' + load + ',...' + json.dumps(chunks) + '.map(x=>' + require + '.e(x))])'
     newroute = route[0].replace('/vpn/client', '/vpn/amnezia').replace('page:' + route[1] + ',',

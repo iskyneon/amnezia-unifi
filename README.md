@@ -56,6 +56,8 @@ Tested reference combinations:
 | UDM Pro | 5.1.34<br>6.0.17 | 10.6.109<br>11.0.99 |
 | UDM Pro Max | 6.0.17 | 11.0.99 |
 
+Network 11.1.61 / UniFi OS 6.0.19: native component bindings validated against supplied UI assets; physical gateway installation pending.
+
 **Requirements:** ARM64 UniFi gateway, root shell access (SSH or built-in Debug Console), supported UniFi OS and Network assets, and an available VPN client slot.
 
 > [!IMPORTANT]
