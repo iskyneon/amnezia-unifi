@@ -54,7 +54,7 @@ jobs:
           for f in src/*.js; do node --check "$f"; done
           node --test scripts/test_pbr.js
           for f in install.sh src/*.sh; do sh -n "$f"; done
-          (cd src && python3 -m unittest -v test_asset_selection test_compatibility test_control test_engine_identity test_failover test_recovery test_remote_access test_telemetry)
+          (cd src && python3 -m unittest -v test_asset_selection test_compatibility test_control test_engine_identity test_failover test_recovery test_remote_access test_telemetry test_reconciliation)
           sudo python3 src/test_dataplane.py
           python3 src/build.py
           cd src/dist
@@ -75,4 +75,4 @@ jobs:
       - name: Publish release
         if: env.SKIP_RELEASE != 'true'
         run: |
-          gh release create "v$VERSION" "src/dist/amnezia-unifi-v$VERSION.run" "src/dist/amnezia-unifi-v$VERSION-source.tar.gz" "src/dist/amnezia-unifi-v$VERSION.sha256" src/bin/versions.json --target "$RELEASE_SHA" --title "Amnezia UniFi v$VERSION" --notes "Native UniFi-style Settings layout with aligned labels, consistent background, a single Save changes action, dirty state and Discard. Independent settings errors are reported without silently resetting remote sessions." --latest
+          gh release create "v$VERSION" "src/dist/amnezia-unifi-v$VERSION.run" "src/dist/amnezia-unifi-v$VERSION-source.tar.gz" "src/dist/amnezia-unifi-v$VERSION.sha256" src/bin/versions.json --target "$RELEASE_SHA" --title "Amnezia UniFi v$VERSION" --notes "Upgrade protection: verify existing native VPN identities and endpoints, reserve occupied slots, preserve existing profile IDs and report conflicts. No automatic destructive profile migration." --latest

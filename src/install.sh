@@ -3,7 +3,7 @@ set -eu
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=/data/awg-native
 . "$HERE/console.sh"
-ui_init install 0.4.8
+ui_init install 0.5.0
 
 check_install() {
 [ "$(id -u)" = 0 ] || { echo "Run the installer as root over SSH on the gateway."; exit 1; }
@@ -100,6 +100,7 @@ systemctl is-active --quiet awg-native.service awg-native-panel.service awg-nati
 }
 
 ui_run 'Checking compatibility' check_install
+ui_run 'Checking existing VPN profiles' sh -c 'python3 "$1/service.py" --check-existing' sh "$HERE"
 ui_run 'Installing components' install_components
 ui_run 'Starting panel' start_panel
 ui_success 'Panel installed'

@@ -66,11 +66,13 @@ class UniFi:
         marker = 'amneziawg-' + connection['id'] + '.conf'
         matches = [n for n in networks if n.get('purpose') == 'vpn-client'
                    and n.get('vpn_type') == 'wireguard-client'
-                   and n.get('wireguard_client_configuration_filename') == marker]
+                   and (n.get('_id') == connection['network_id'] if connection.get('network_id') else n.get('wireguard_client_configuration_filename') == marker)]
         if len(matches) > 1:
             raise ValueError('Multiple UniFi profiles found for this connection. Correct them locally.')
         if matches and connection.get('network_id') not in ('', None, matches[0]['_id']):
             raise ValueError('UniFi profile association changed. Check it locally.')
+        if not matches and connection.get('network_id'):
+            raise ValueError('Existing UniFi profile association unavailable. No duplicate profile will be created.')
         return matches[0] if matches else None
 
     def snapshot(self):

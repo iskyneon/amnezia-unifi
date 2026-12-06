@@ -63,6 +63,38 @@ def save(path, text):
     os.replace(temporary, path)
 
 
+def reserved_slots(clients):
+    """UDAPI IDs are not slot IDs; reserve by actual loopback endpoint."""
+    slots = set()
+    for item in clients:
+        for peer in item.get('remotePeers') or []:
+            port = peer.get('port')
+            if peer.get('address') == '127.0.0.1' and type(port) is int and 52001 <= port <= 52004:
+                slots.add(str(port - 52000))
+    return slots
+
+
+def validate_native_binding(connection, clients):
+    """Verify cryptographic identity and actual provisioned endpoint, never guess."""
+    key = (connection.path / 'client.key').read_text().strip()
+    public = (connection.path / 'bridge.pub').read_text().strip()
+    matches = [item for item in clients if item.get('privateKey') == key]
+    owners = [item for item in clients if connection.id in reserved_slots([item])]
+    if not matches:
+        if owners:
+            raise ValueError('Slot ' + connection.id + ': existing native endpoint belongs to another key')
+        return []
+    if len(matches) != 1 or len(owners) != 1 or owners[0] is not matches[0]:
+        raise ValueError('Slot ' + connection.id + ': duplicate profile or endpoint mismatch')
+    item = matches[0]
+    peers = item.get('remotePeers') or []
+    if (len(peers) != 1 or peers[0].get('address') != '127.0.0.1'
+            or peers[0].get('port') != connection.port or peers[0].get('publicKey') != public
+            or item.get('interfaceIPs') != [connection.client_ip + '/32']):
+        raise ValueError('Slot ' + connection.id + ': native tunnel identity mismatch')
+    return matches
+
+
 def validate_name(value):
     if not isinstance(value, str) or not 1 <= len(value.strip()) <= 64 or any(ord(c) < 32 for c in value):
         raise ValueError('Enter a name of up to 64 characters')
@@ -118,6 +150,7 @@ class Connection:
         self.generation = 0
         self.next_probe = 0
         self.connecting = False
+        self.binding_error = ''
 
     def persist(self):
         save(self.path / 'meta.json', json.dumps(self.meta, ensure_ascii=False))
@@ -331,8 +364,7 @@ class Manager:
         return clients
 
     def matches(self, connection, clients):
-        key = (connection.path / 'client.key').read_text().strip()
-        return [item for item in clients if item.get('privateKey') == key]
+        return validate_native_binding(connection, clients)
 
     def request_enabled(self, connection, enabled):
         # Called only after the native profile update was accepted. UDAPI may
@@ -378,7 +410,19 @@ class Manager:
         for connection in self.items.values():
             if time.monotonic() < connection.preparing_until:
                 continue
-            matches = self.matches(connection, clients)
+            try:
+                matches = self.matches(connection, clients)
+            except (ValueError, OSError):
+                connection.binding_error = 'Native profile identity or endpoint conflict. Existing profile retained.'
+                connection.bound = False
+                connection.enabled = False
+                connection.healthy = False
+                connection.generation += 1
+                connection.bridge(False)
+                continue
+            if connection.binding_error:
+                connection.next_probe = 0
+            connection.binding_error = ''
             connection.bound = bool(matches)
             native_enabled = any(item.get('enabled') is True for item in matches)
             requested = connection.meta.get('pending_enabled')
@@ -409,7 +453,10 @@ class Manager:
             if connection.id not in self.probes and time.monotonic() >= connection.next_probe:
                 self.probes[connection.id] = (self.pool.submit(connection.probe), connection, connection.generation)
         for connection in self.items.values():
-            if time.monotonic() >= connection.preparing_until:
+            if connection.binding_error:
+                connection.phase = 'error'
+                connection.message = connection.binding_error
+            elif time.monotonic() >= connection.preparing_until:
                 connection.route(choose_exit(connection, self.items))
 
     def monitor(self):
@@ -446,7 +493,10 @@ class Manager:
         new = not ident
         name = validate_name(data.get('name', self.items[ident].meta['name'] if ident else None))
         if new:
-            ident = next((str(i) for i in range(1, MAX_CONNECTIONS + 1) if str(i) not in self.items), '')
+            occupied = reserved_slots(self.native())
+            ident = next((str(i) for i in range(1, MAX_CONNECTIONS + 1)
+                          if str(i) not in self.items and str(i) not in occupied
+                          and not (ROOT / 'connections' / str(i)).exists()), '')
             if not ident:
                 raise ValueError('The experimental version supports four connections')
             c = Connection(self, ident, {'name': name, 'backup': '', 'auto_return': True, 'network_id': ''})
@@ -454,6 +504,7 @@ class Manager:
             self.items[ident] = c
         else:
             c = self.items[ident]
+            self.matches(c, self.native())
         old = (c.path / 'active.conf').read_text() if (c.path / 'active.conf').exists() else None
         self.ensure_ns()
         try:
@@ -534,7 +585,7 @@ class API(BaseHTTPRequestHandler):
         if self.path not in ('/state', '/status'):
             return self.reply({'error': 'Not found'}, 404)
         # Immutable snapshots of scalar fields; never include configs or keys.
-        return self.reply({'version': '0.4.8', 'limit': MAX_CONNECTIONS, 'error': MANAGER.error,
+        return self.reply({'version': '0.5.0', 'limit': MAX_CONNECTIONS, 'error': MANAGER.error,
                            'health_url': MANAGER.health_url, 'connections': [c.public() for c in list(MANAGER.items.values())], 'events': list(MANAGER.events)})
 
     def do_POST(self):
@@ -574,6 +625,10 @@ class API(BaseHTTPRequestHandler):
                     network_id = data.get('network_id', '')
                     if not valid_network_id(network_id):
                         raise ValueError('Invalid UniFi VPN ID')
+                    if c.meta.get('network_id') and c.meta['network_id'] != network_id:
+                        raise ValueError('Existing UniFi profile association cannot be replaced automatically')
+                    if any(x is not c and x.meta.get('network_id') == network_id for x in MANAGER.items.values()):
+                        raise ValueError('UniFi profile already associated with another connection')
                     c.meta['network_id'] = network_id
                     c.preparing_until = 0
                     c.persist()
@@ -615,7 +670,28 @@ if __name__ == '__main__':
     import grp
     import sys
     os.umask(0o077)
+    if '--check-existing' in sys.argv and not (ROOT / 'connections').exists():
+        clients = json.loads(run('ubios-udapi-client', '-r', 'GET', '/vpn/wireguard/clients'))
+        if not isinstance(clients, list):
+            raise SystemExit('Failed to read UniFi VPN profiles')
+        for slot in sorted(reserved_slots(clients)):
+            print('Slot ' + slot + ': existing native profile reserved')
+        sys.exit(0)
     MANAGER = Manager()
+    if '--check-existing' in sys.argv:
+        try:
+            clients = MANAGER.native()
+            for c in MANAGER.items.values():
+                matches = MANAGER.matches(c, clients)
+                print('Slot ' + c.id + ' / UDP ' + str(c.port) + ': ' +
+                      ('existing native profile verified' if matches else 'local configuration retained; native profile absent'))
+            for slot in sorted(reserved_slots(clients) - set(MANAGER.items)):
+                print('Slot ' + slot + ': existing native profile without local configuration; reserved')
+        except (ValueError, OSError, RuntimeError) as error:
+            raise SystemExit('Existing connection verification failed: ' + str(error))
+        finally:
+            MANAGER.pool.shutdown(wait=True)
+        sys.exit(0)
     if '--cleanup' in sys.argv:
         for c in MANAGER.items.values():
             c.bridge(False)

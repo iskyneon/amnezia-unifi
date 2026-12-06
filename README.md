@@ -238,3 +238,8 @@ The [release workflow](.github/workflows/release.yml) builds ARM64 engines from 
 - [amneziawg-go](https://github.com/amnezia-vpn/amneziawg-go)
 - [amneziawg-tools](https://github.com/amnezia-vpn/amneziawg-tools)
 - [DjGreeZ/UniFi-AmneziaWG](https://github.com/DjGreeZ/UniFi-AmneziaWG)
+
+
+### Existing connections during upgrades
+
+Version 0.5.0 verifies saved client keys, actual UDAPI loopback endpoints, peer keys and internal addresses before installing. Existing slot numbers and Network IDs are retained. Native endpoints without local configurations are reserved, not overwritten. Conflicting identities stop the upgrade or are reported by the running service; no VPN profile or PBR rule is automatically deleted or rewritten. Missing configurations still require recovery from a trusted backup. A successful identity check does not guarantee upstream reachability.
