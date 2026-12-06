@@ -114,7 +114,11 @@ class ValidationTests(unittest.TestCase):
         c = {'id': '1', 'network_id': 'real'}
         ordinary = {'_id': 'other', 'purpose': 'vpn-client', 'vpn_type': 'wireguard-client',
                     'wireguard_client_configuration_filename': 'ordinary.conf'}
-        self.assertIsNone(client.profile(c, [ordinary]))
+        self.assertIsNone(client.profile({'id': '1'}, [ordinary]))
+        with self.assertRaises(ValueError):
+            client.profile(c, [ordinary])
+        with self.assertRaises(ValueError):
+            client.profile(c, [{**ordinary, '_id': 'real'}])
         with self.assertRaises(ValueError):
             client.profile(c, [{**ordinary, 'wireguard_client_configuration_filename': 'amneziawg-1.conf'}])
         with patch.object(panel_common, 'native', return_value={'connections': [{'id': '1', 'network_id': 'real'}]}), \

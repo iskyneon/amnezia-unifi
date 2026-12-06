@@ -242,7 +242,7 @@ function Panel(){
   }
   async function refresh(force=false){if(lastOperation.current&&!force)return;const seq=++refreshSeq.current;try{const result=await api('state');if(mounted.current&&seq===refreshSeq.current){setSnapshot(result);setFetchError('')}}catch(e){if(mounted.current&&seq===refreshSeq.current)setFetchError(e.message)}}
   React.useEffect(()=>{mounted.current=true;refresh();dispatch(Networks.Sk());dispatch(Traffic.EO());const interval=setInterval(refresh,2000);return()=>{mounted.current=false;clearInterval(interval)}},[]);
-  const rows=(snapshot?.connections||[]).map(c=>{const candidates=(native||[]).filter(n=>c.network_id?n._id===c.network_id:n.wireguard_client_configuration_filename===marker(c.id));const network=candidates.length===1?candidates[0]:undefined;return {...c,...(changing?.id===c.id?{phase:changing.phase}:{}),network,name:network?.name||c.name,policyList:(policies||[]).filter(p=>network&&p.network_id===network._id)}});
+  const rows=(snapshot?.connections||[]).map(c=>{const candidates=(native||[]).filter(n=>n.wireguard_client_configuration_filename===marker(c.id)&&(!c.network_id||n._id===c.network_id));const network=candidates.length===1?candidates[0]:undefined;return {...c,...(changing?.id===c.id?{phase:changing.phase}:{}),network,name:network?.name||c.name,policyList:(policies||[]).filter(p=>network&&p.network_id===network._id)}});
   const selected=rows.find(c=>c.id===form?.id);
   const nameOf=id=>rows.find(c=>c.id===id)?.name||'—';
   const status=c=>h('span',{className:'awg-status'},h('span',{className:'awg-dot '+c.phase}),stateName[c.phase]||'Checking');
