@@ -103,7 +103,7 @@ The downloader selects the version-specific release installer and verifies its S
 
 ### Configure a connection
 
-1. Export an AmneziaWG 3.1 `.conf` file from your VPN server or provider.
+1. Export an AmneziaWG in **WireGuard Native Format** `.conf` file from your VPN server or provider.
 2. Open the **local gateway address** in your browser and navigate to **Settings → VPN → AmneziaWG Client**.
 3. Select **Add connection**, enter a name and import the configuration.
 4. Assign the automatically created native WireGuard profile to UniFi routing policies and enable Kill Switch where appropriate.
