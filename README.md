@@ -243,3 +243,17 @@ The [release workflow](.github/workflows/release.yml) builds ARM64 engines from 
 ### Existing connections during upgrades
 
 Version 0.5.0 verifies saved client keys, actual UDAPI loopback endpoints, peer keys and internal addresses before installing. Existing slot numbers and Network IDs are retained. Native endpoints without local configurations are reserved, not overwritten. Conflicting identities stop the upgrade or are reported by the running service; no VPN profile or PBR rule is automatically deleted or rewritten. Missing configurations still require recovery from a trusted backup. A successful identity check does not guarantee upstream reachability.
+
+
+### Optional Hiddify UniFi native panel
+
+Since v0.5.1, the **same AmneziaWG UI adapter** can also host an optional
+Hiddify Client module under UniFi Network → Settings → VPN. The module is
+activated only if Hiddify UniFi has installed its own integrity-checked
+`/data/hiddify-native/ui/native-panel.js` and matching manifest.
+
+This keeps AmneziaWG and Hiddify as separate VPN products while preventing two
+independent patchers from overwriting the same UniFi Network JavaScript bundles.
+No Hiddify binary or subscription is installed by Amnezia UniFi. Reinstalling
+Amnezia UniFi v0.5.1 after staging Hiddify's native module registers both
+tabs; without Hiddify, AmneziaWG's layout is unchanged.

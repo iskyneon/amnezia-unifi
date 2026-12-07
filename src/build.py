@@ -4,7 +4,7 @@ import io
 from pathlib import Path
 import tarfile
 
-VERSION = '0.5.0'
+VERSION = '0.5.1'
 root = Path(__file__).resolve().parent
 out = root / 'dist'
 out.mkdir(exist_ok=True)
