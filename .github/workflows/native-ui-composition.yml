@@ -1,0 +1,47 @@
+name: AWG + Hiddify Native UI Compositor Tests
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/ui_adapter.py
+      - src/test_hiddify_extension.py
+      - .github/workflows/native-ui-composition.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - name: Test AWG-owned native patch composition and integrity
+        run: |
+          python3 -m compileall -q src/ui_adapter.py
+          ( cd src && python3 -m unittest -v test_hiddify_extension )
+      - name: Verify genuine Hiddify UniFi native React module
+        run: |
+          curl -fsSL --retry 2 \
+            https://raw.githubusercontent.com/iskyneon/hiddify-unifi/main/web/native-panel.js \
+            -o /tmp/hiddify-native-panel.js
+          node --check /tmp/hiddify-native-panel.js
+          python3 - <<'PY'
+          import hashlib,json,sys,tempfile
+          from pathlib import Path
+          sys.path.insert(0,"src")
+          from ui_adapter import hiddify_module
+          with tempfile.TemporaryDirectory() as d:
+              p=Path(d)/"data/hiddify-native/ui"
+              p.mkdir(parents=True)
+              raw=Path("/tmp/hiddify-native-panel.js").read_bytes()
+              (p/"native-panel.js").write_bytes(raw)
+              (p/"native-panel.json").write_text(json.dumps({
+                  "schema":1,"name":"iskyneon/hiddify-unifi",
+                  "sha256":hashlib.sha256(raw).hexdigest()}))
+              loaded=hiddify_module(Path(d))
+              assert loaded is not None
+              assert "Hiddify Client" in loaded
+              print("PASS: native Hiddify module verified by AWG owner")
+          PY
