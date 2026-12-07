@@ -1,4 +1,5 @@
 name: AWG + Hiddify Native UI Compositor Tests
+# Verify optional add-on against current Hiddify source before native release.
 on:
   push:
     branches: [main]
