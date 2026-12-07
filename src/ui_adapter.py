@@ -13,7 +13,41 @@ from portal_compatibility import stock_portal, patch_portal
 BASE = '/usr/lib/unifi/webapps/ROOT/app-unifi'
 PORTAL = '/usr/share/unifi-core/app/node_modules/@ubnt/unifi-portal/dist/local/index.html'
 MARKER = '/* AWG-NATIVE-ADAPTER */'
+HIDDIFY_EXTENSION = Path('data/hiddify-native/ui/native-panel.js')
+HIDDIFY_MANIFEST = Path('data/hiddify-native/ui/native-panel.json')
+HIDDIFY_MODULE_ID = 790004
 IDENT = r'[A-Za-z_$][\w$]*'
+
+
+
+def hiddify_module(filesystem=Path('/')):
+    """Opt-in add-on, already installed by Hiddify UniFi in its own directory.
+
+    Only the *single* AWG-managed UI adapter may patch vendor chunks. Hiddify
+    never changes UniFi or AWG-owned JavaScript directly. Source integrity is
+    validated before the AWG checksum manifest is recomputed.
+    """
+    src = filesystem / HIDDIFY_EXTENSION
+    meta = filesystem / HIDDIFY_MANIFEST
+    if not src.exists() and not meta.exists():
+        return None
+    if not src.is_file() or not meta.is_file() or src.is_symlink() or meta.is_symlink():
+        raise ValueError('Hiddify extension installation is incomplete or symlinked')
+    raw = src.read_bytes()
+    if not raw or len(raw) > 160000:
+        raise ValueError('Hiddify native panel exceeds size limit')
+    try:
+        record = json.loads(meta.read_text())
+        text = raw.decode('utf-8')
+    except (ValueError, UnicodeError) as exc:
+        raise ValueError('Invalid Hiddify extension metadata') from exc
+    if (type(record) is not dict or set(record) != {'schema', 'name', 'sha256'}
+            or record['schema'] != 1 or record['name'] != 'iskyneon/hiddify-unifi'
+            or record['sha256'] != sha(raw)
+            or not text.startswith('"use strict";\ni.d(t,{A:()=>Panel});')
+            or 'const React=i(602086)' not in text):
+        raise ValueError('Hiddify native panel integrity or module contract failed')
+    return text
 
 
 def sha(data):
@@ -35,7 +69,9 @@ def unique(pattern, text):
 
 def inject_modules(text, modules):
     anchor = unique(r'\.push\(\[\[[\d,]+\],\{', text).group()
-    for number in (790001, 790002, 790003):
+    if len(modules) not in (3, 4):
+        raise ValueError('Unexpected native module count')
+    for number in range(790001, 790001 + len(modules)):
         if re.search(r'\b' + str(number) + r'\(', text):
             raise ValueError('Panel module ID is already in use.')
     code = ''.join(str(790001 + n) + '(e,t,i){' + body + '},'
@@ -46,9 +82,13 @@ def inject_modules(text, modules):
 def patch10(originals, modules):
     s = originals['settings.js'].decode()
     anchor = '{id:l.iB.VPN_CLIENT,path:l.iB.VPN_CLIENT,component:u.A},'
-    s = once(s, anchor, anchor + '{id:"amnezia",path:"amnezia",component:i(790001).A},')
+    extra = len(modules) == 4
+    s = once(s, anchor, anchor + '{id:"amnezia",path:"amnezia",component:i(790001).A},'
+             + ('{id:"hiddify",path:"hiddify",component:i(790004).A},' if extra else ''))
     anchor = '(0,s.jsx)(g.A,{title:(0,s.jsx)(p.sA,{id:"COMMON_SITE_TO_SITE_VPN"})'
     card = '(0,s.jsx)(g.A,{title:"AmneziaWG Client",description:"AmneziaWG connections and failover.",to:o.replace(/client$/, "amnezia"),isSelected:"amnezia"===t,connector:"amnezia"===t?(0,s.jsx)(M.A,{}):null}),'
+    if extra:
+        card += '(0,s.jsx)(g.A,{title:"Hiddify Client",description:"Hiddify subscriptions and connections.",to:o.replace(/client$/, "hiddify"),isSelected:"hiddify"===t,connector:"hiddify"===t?(0,s.jsx)(M.A,{}):null}),'
     s = once(s, anchor, card + anchor)
     anchor = 'renderCell:({protocol:e,enabled:t})=>(0,n.jsx)(o.A,{color:t?"inherit":"disabled",children:(0,n.jsx)(l.sA,{id:e||"COMMON_FALLBACK"})})'
     after = 'renderCell:({protocol:e,enabled:t,network:w})=>(0,n.jsx)(o.A,{color:t?"inherit":"disabled",children:/^amneziawg-[1-4]\\.conf$/.test(w?.wireguard_client_configuration_filename||"")?"AmneziaWG":(0,n.jsx)(l.sA,{id:e||"COMMON_FALLBACK"})})'
@@ -207,7 +247,7 @@ def module_index(files):
 def adapt_modules11(modules, files):
     index = module_index(files)
     bindings = split_bindings(index)
-    panel, settings, stats = modules
+    panel, settings, stats, *extra = modules
     panel = once(panel, 'NativeLayout=i(794612).A', 'NativeLayout=({children})=>children')
     panel = once(panel, ', Routes=i(969288)', '')
     panel = once(panel, 'policyPath=usePath(`${Routes.p7}?${Routes.Rp}=${Routes.HJ}`)',
@@ -220,7 +260,7 @@ def adapt_modules11(modules, files):
     stats = once(stats, 'i.e(90645)', 'Promise.all(' + json.dumps(chart_chunks) + '.map(x=>i.e(x)))')
     mapping = {old: new[0] for old, new in bindings.items()}
     return [re.sub(r'\bi\((\d+)\)', lambda m: 'i(' + str(mapping.get(int(m[1]), int(m[1]))) + ')', code)
-            for code in (panel, settings, stats)]
+            for code in (panel, settings, stats, *extra)]
 
 
 def validate_modules10(files):
@@ -234,6 +274,7 @@ def validate_modules10(files):
 
 
 def patch11(originals, modules, files):
+    extra = len(modules) == 4
     modules = adapt_modules11(modules, files)
     router = originals['settings.js'].decode()
     route = unique(r'\{id:"\[site\]/settings/vpn/client",routerPath:":site/settings/vpn/client",bracketPath:"\[site\]/settings/vpn/client",page:(' + IDENT + r'),layouts:\[[^\]]+\],ancestorConfigs:\[[^\]]+\]\}', router)
@@ -247,14 +288,26 @@ def patch11(originals, modules, files):
         load = 'Promise.all([' + load + ',...' + json.dumps(chunks) + '.map(x=>' + require + '.e(x))])'
     newroute = route[0].replace('/vpn/client', '/vpn/amnezia').replace('page:' + route[1] + ',',
         'page:(0,' + lazy[1] + '.lazy)(()=>'+load+'.then(()=>({default:' + require + '(790001).A}))),')
-    router = once(router, route[0], route[0] + ',' + newroute)
+    routes = route[0] + ',' + newroute
+    if extra:
+        additional = route[0].replace('/vpn/client', '/vpn/hiddify').replace(
+            'page:' + route[1] + ',',
+            'page:(0,' + lazy[1] + '.lazy)(()=>'+load+'.then(()=>({default:' + require + '(790004).A}))),')
+        routes += ',' + additional
+    router = once(router, route[0], routes)
     layout = originals['vpn-layout.js'].decode()
     card = unique(r'\(0,(' + IDENT + r')\.jsx\)\((' + IDENT + r')\.A,\{title:\(0,\1\.jsx\)\(' + IDENT + r'\.sA,\{id:"COMMON_SITE_TO_SITE_VPN"\}\)', layout)
     newcard = '(0,'+card[1]+'.jsx)('+card[2]+'.A,{title:"AmneziaWG Client",description:"AmneziaWG connections and failover.",to:"[site]/settings/vpn/amnezia"}),'
+    if extra:
+        newcard += '(0,'+card[1]+'.jsx)('+card[2]+'.A,{title:"Hiddify Client",description:"Hiddify subscriptions and connections.",to:"[site]/settings/vpn/hiddify"}),'
     layout = once(layout, card[0], newcard + card[0])
     # Keep the section selection and spacing aligned with the native sidebar.
-    layout = once(layout, '["server","client","siteToSite"]', '["server","client","siteToSite","amnezia"]')
-    layout = once(layout, 'siteToSite:"[site]/settings/vpn/site-to-site"', 'siteToSite:"[site]/settings/vpn/site-to-site",amnezia:"[site]/settings/vpn/amnezia"')
+    selection = '["server","client","siteToSite","amnezia"' + (',"hiddify"' if extra else '') + ']'
+    layout = once(layout, '["server","client","siteToSite"]', selection)
+    paths = 'siteToSite:"[site]/settings/vpn/site-to-site",amnezia:"[site]/settings/vpn/amnezia"'
+    if extra:
+        paths += ',hiddify:"[site]/settings/vpn/hiddify"'
+    layout = once(layout, 'siteToSite:"[site]/settings/vpn/site-to-site"', paths)
     client = originals['vpn-client.js'].decode()
     cell = unique(r'children:\(0,(' + IDENT + r')\.jsx\)\((' + IDENT + r')\.sA,\{id:(' + IDENT + r')\.original\.protocol\|\|"COMMON_FALLBACK"\}\)', client)
     client = once(client, cell[0], 'children:/^amneziawg-[1-4]\\.conf$/.test('+cell[3]+'.original.network?.wireguard_client_configuration_filename||"")?"AmneziaWG":'+cell[0][9:])
@@ -293,6 +346,9 @@ def discover(package, root, filesystem=Path('/')):
         raise ValueError('UniFi OS entry page structure changed.')
     originals['portal-index.html'] = stock_portal(portal)
     modules = [(package / name).read_text() for name in ('panel-module.js', 'settings-panel.js', 'statistics-panel.js')]
+    optional = hiddify_module(filesystem)
+    if optional is not None:
+        modules.append(optional)
     files = active_bundle_files(base, metadata)
     if modern:
         patched = patch11(originals, modules, files)
