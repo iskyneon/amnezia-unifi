@@ -2,17 +2,13 @@ name: Build and publish amnezia-unifi
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'release/0.5.2']
     paths:
       - '.github/workflows/release.yml'
       - 'scripts/build_engines.sh'
-      - 'src/build.py'
-      - 'src/panel_common.py'
-      - 'src/panel-module.js'
-      - 'src/ui_adapter.py'
-      - 'src/test_hiddify_extension.py'
-      - 'src/test_remote_access.py'
-      - 'src/remote.html'
+      - 'scripts/test_pbr.js'
+      - 'src/**'
+      - 'install.sh'
   workflow_dispatch:
 
 permissions:
@@ -29,29 +25,58 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v6
-      - uses: actions/setup-go@v6
-        with:
-          go-version: '1.25.x'
-          cache: false
       - name: Check release version
         run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "RELEASE_SHA=$GITHUB_SHA" >> "$GITHUB_ENV"
           version=$(python3 -c "import re; print(re.search(r\"VERSION = '([^']+)'\",open('src/build.py').read())[1])")
           echo "VERSION=$version" >> "$GITHUB_ENV"
           if gh release view "v$version" >/dev/null 2>&1; then
             echo "Release already exists; skipping publication."
             echo "SKIP_RELEASE=true" >> "$GITHUB_ENV"
+          else
+            existing_tag=$(git ls-remote --tags origin "refs/tags/v$version")
+            if [ -n "$existing_tag" ]; then
+              echo "Tag v$version already exists without a release; refusing to publish an unverified tag target." >&2
+              exit 1
+            fi
           fi
-      - name: Install build and dataplane dependencies
+      - name: Install validation and dataplane dependencies
         if: env.SKIP_RELEASE != 'true'
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential binutils wireguard-tools iproute2 iptables iputils-ping
+          sudo apt-get install -y binutils wireguard-tools iproute2 iptables iputils-ping
           sudo modprobe wireguard
           sudo modprobe tun
           test -c /dev/net/tun
-      - name: Build current upstream engines
+      - name: Verify committed ARM64 engines and source archives
         if: env.SKIP_RELEASE != 'true'
-        run: bash scripts/build_engines.sh
+        run: |
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          root = Path('src')
+          metadata = json.loads((root / 'bin/versions.json').read_text())
+          if metadata.get('architecture') != 'linux/arm64':
+              raise SystemExit('Engine metadata is not ARM64')
+          for name, archive in [('amneziawg-go', 'awg-go.tar.gz'), ('awg', 'awg-tools.tar.gz')]:
+              component = metadata['components'][name]
+              for path, key in [(root / 'bin' / name, 'sha256'), (root / 'source' / archive, 'source_sha256')]:
+                  if path.is_symlink() or not path.is_file():
+                      raise SystemExit(f'Expected a regular committed engine file: {path}')
+                  if hashlib.sha256(path.read_bytes()).hexdigest() != component[key]:
+                      raise SystemExit(f'Engine provenance checksum mismatch: {path}')
+              print(f'Verified {name}: {component["commit"]}')
+          PY
+          for binary in src/bin/amneziawg-go src/bin/awg; do
+            test -x "$binary"
+            readelf -h "$binary" | grep -q AArch64
+            if readelf -l "$binary" | grep -q INTERP; then
+              echo "Non-static engine: $binary" >&2
+              exit 1
+            fi
+            "$binary" --version
+          done
       - name: Validate source and build
         if: env.SKIP_RELEASE != 'true'
         run: |
@@ -59,25 +84,16 @@ jobs:
           for f in src/*.js; do node --check "$f"; done
           node --test scripts/test_pbr.js
           for f in install.sh src/*.sh; do sh -n "$f"; done
-          (cd src && python3 -m unittest -v test_hiddify_extension test_asset_selection test_compatibility test_control test_engine_identity test_failover test_recovery test_remote_access test_telemetry test_reconciliation)
+          (cd src && python3 -m unittest -v test_hiddify_extension test_hiddify_handoff test_asset_selection test_compatibility test_control test_engine_identity test_failover test_recovery test_remote_access test_telemetry test_reconciliation)
           sudo python3 src/test_dataplane.py
           python3 src/build.py
           cd src/dist
           sha256sum -c "amnezia-unifi-v$VERSION.sha256"
           sh "amnezia-unifi-v$VERSION.run" --extract "$RUNNER_TEMP/awg-payload"
           cmp install.sh ../../install.sh
-      - name: Commit verified engines
-        if: env.SKIP_RELEASE != 'true'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f src/bin/amneziawg-go src/bin/awg src/bin/versions.json src/source/awg-go.tar.gz src/source/awg-tools.tar.gz
-          if ! git diff --cached --quiet; then
-            git commit -m "Build verified ARM64 engines for v$VERSION"
-            git push origin HEAD:main
-          fi
-          echo "RELEASE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
       - name: Publish release
         if: env.SKIP_RELEASE != 'true'
         run: |
-          gh release create "v$VERSION" "src/dist/amnezia-unifi-v$VERSION.run" "src/dist/amnezia-unifi-v$VERSION-source.tar.gz" "src/dist/amnezia-unifi-v$VERSION.sha256" src/bin/versions.json --target "$RELEASE_SHA" --title "Amnezia UniFi v$VERSION" --notes "Upgrade protection: verify existing native VPN identities and endpoints, reserve occupied slots, preserve existing profile IDs and report conflicts. No automatic destructive profile migration." --latest
+          test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
+          git diff --exit-code HEAD
+          gh release create "v$VERSION" "src/dist/amnezia-unifi-v$VERSION.run" "src/dist/amnezia-unifi-v$VERSION-source.tar.gz" "src/dist/amnezia-unifi-v$VERSION.sha256" src/dist/install.sh src/bin/versions.json --target "$RELEASE_SHA" --title "Amnezia UniFi v$VERSION" --notes "Support installing Amnezia UniFi after an independent Hiddify UniFi installation. Verified native UI handoff preserves the Hiddify panel, existing connection data, native VPN identities and routing policies. Reuses the verified ARM64 engines and provenance from v0.5.1." --latest

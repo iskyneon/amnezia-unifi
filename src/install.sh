@@ -3,7 +3,27 @@ set -eu
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=/data/awg-native
 . "$HERE/console.sh"
-ui_init install 0.5.1
+ui_init install 0.5.2
+AWG_INSTALL_SNAPSHOT=''
+
+install_exit() {
+ status=$1
+ trap - 0
+ if [ -n "$AWG_INSTALL_SNAPSHOT" ]; then
+  if [ "$status" -ne 0 ] && [ -f "$AWG_INSTALL_SNAPSHOT/state.json" ]; then
+   if python3 "$HERE/install_handoff.py" --rollback "$AWG_INSTALL_SNAPSHOT" >>"$AWG_UI_LOG" 2>&1; then
+    printf '  Previous Hiddify interface restored.\n' >&3
+   else
+    printf '  Interface recovery needs attention; rollback files retained.\n' >&3
+   fi
+   printf '  Recovery files: %s\n' "$AWG_INSTALL_SNAPSHOT" >&3
+  else
+   rm -rf -- "$AWG_INSTALL_SNAPSHOT"
+  fi
+ fi
+ ui_exit "$status"
+}
+trap 'install_exit "$?"' 0
 
 check_install() {
 [ "$(id -u)" = 0 ] || { echo "Run the installer as root over SSH on the gateway."; exit 1; }
@@ -35,6 +55,8 @@ fi
 
 install_components() {
 umask 077
+AWG_INSTALL_SNAPSHOT=$(mktemp -d /tmp/awg-hiddify-install.XXXXXX)
+python3 "$HERE/install_handoff.py" --begin "$AWG_INSTALL_SNAPSHOT"
 systemctl stop awg-native-recover.timer awg-native-recover.service 2>/dev/null || true
 systemctl stop awg-native-maintain.timer awg-native-maintain.service awg-native-panel.service awg-native.service 2>/dev/null || true
 python3 "$HERE/prepare_install.py"
@@ -42,7 +64,7 @@ python3 "$HERE/remove_legacy_ha.py"
 mkdir -p "$ROOT/bin" "$ROOT/connections"
 chmod 700 "$ROOT/connections"
 install -m 755 "$HERE/bin/awg" "$HERE/bin/amneziawg-go" "$ROOT/bin/"
-for file in compatibility.py config_parser.py service.py maintain.py uninstall.py uninstall.sh console.sh panel_service.py panel_common.py remote_access.py telemetry.py remove_legacy_ha.py recovery.py recover.sh ui_adapter.py prepare_install.py portal_compatibility.py; do
+for file in compatibility.py config_parser.py service.py maintain.py uninstall.py uninstall.sh console.sh panel_service.py panel_common.py remote_access.py telemetry.py remove_legacy_ha.py recovery.py recover.sh ui_adapter.py prepare_install.py portal_compatibility.py hiddify_handoff.py; do
  install -m 700 "$HERE/$file" "$ROOT/$file"
 done
 install -m 644 "$HERE/awg-native-panel.service" /etc/systemd/system/awg-native-panel.service

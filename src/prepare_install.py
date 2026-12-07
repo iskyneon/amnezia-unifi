@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 from compatibility import check_system, ui_context
 from ui_adapter import discover, sha
+import hiddify_handoff
 
 
 def render_route(template, manifest):
@@ -41,7 +42,8 @@ def atomic(path, data, mode=0o600):
 
 def prepare(package, root, check_only=False, filesystem=Path('/'), versions=None):
     os_version, network_version = versions or check_system()
-    manifest, originals, patched = discover(package, root, filesystem)
+    handoff = hiddify_handoff.for_install(root, filesystem)
+    manifest, originals, patched = discover(package, root, filesystem, handoff=handoff)
     context = ui_context(manifest, filesystem)
     route = render_route((package / 'route.conf.template' if (package / 'route.conf.template').exists() else package / 'route.conf').read_text(), manifest)
     # Allow the previous, verified patch while maintain transitions to the new
@@ -76,7 +78,10 @@ def prepare(package, root, check_only=False, filesystem=Path('/'), versions=None
         atomic(root / name, patched[name], 0o644)
     atomic(root / 'route.conf', route.encode(), 0o644)
     atomic(root / 'manifest.json', (json.dumps(manifest, indent=2) + '\n').encode())
-    atomic(root / 'ui-build.json', json.dumps({'os': os_version, 'network': network_version, 'context': context}).encode())
+    build = {'os': os_version, 'network': network_version, 'context': context}
+    if handoff:
+        build['hiddify_handoff'] = handoff['fingerprint']
+    atomic(root / 'ui-build.json', json.dumps(build).encode())
     atomic(root / 'asset-revision', (secrets.token_hex(8) + '\n').encode())
     return manifest
 

@@ -95,11 +95,12 @@ ssh root@YOUR_GATEWAY_IP
 In either root terminal, run:
 
 ```sh
-curl -fsSL "https://raw.githubusercontent.com/iskyneon/amnezia-unifi/main/install.sh?nocache=$(date +%s)" -o /tmp/awg-install.sh
-sh /tmp/awg-install.sh
+curl -fsSL https://github.com/iskyneon/amnezia-unifi/releases/latest/download/install.sh -o /tmp/awg-install.sh && sh /tmp/awg-install.sh
 ```
 
 The downloader selects the version-specific release installer and verifies its SHA-256 checksum. No compiler is required on the gateway. See [Releases](https://github.com/iskyneon/amnezia-unifi/releases) for published builds.
+
+Amnezia UniFi can be installed after Hiddify UniFi while preserving its native panel, existing VPN connections and routing policies.
 
 ### Configure a connection
 
@@ -231,7 +232,7 @@ Refresh the UniFi page afterward.
 
 ## Building and testing
 
-The [release workflow](.github/workflows/release.yml) builds ARM64 engines from upstream sources, runs source and dataplane tests, packages the installer and publishes checksums with the release.
+The [release workflow](.github/workflows/release.yml) verifies the committed ARM64 engines and their source archives against the recorded checksums, runs source, native UI integration and dataplane tests, then publishes the installer, downloader and checksums from the validated source commit.
 
 ## Upstream and forks
 
