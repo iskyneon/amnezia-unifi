@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from ui_adapter import hiddify_module, inject_modules, patch11
+from ui_adapter import hiddify_module, inject_modules, patch11, BINDINGS11
 
 MODULE = '"use strict";\ni.d(t,{A:()=>Panel});\nconst React=i(602086),h=React.createElement;function Panel(){}'
 
@@ -69,7 +69,8 @@ class HiddifyExtensionTests(unittest.TestCase):
         originals = {"settings.js": settings.encode(),
                      "vpn-layout.js": layout.encode(),
                      "vpn-client.js": client.encode()}
-        with patch("ui_adapter.adapt_modules11", lambda modules, files: modules):
+        with patch("ui_adapter.adapt_modules11", lambda modules, files: modules), \
+             patch("ui_adapter.split_bindings", lambda index: BINDINGS11):
             pure = patch11(originals, ["AAA", "BBB", "CCC"], {})
             combined = patch11(originals, ["AAA", "BBB", "CCC", "DDD"], {})
         self.assertIn("/vpn/amnezia", combined["settings.js"].decode())
