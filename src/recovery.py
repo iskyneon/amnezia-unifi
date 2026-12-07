@@ -22,7 +22,7 @@ FILES = ('compatibility.py', 'config_parser.py', 'service.py', 'maintain.py',
          'remote.css', 'bin/awg', 'bin/amneziawg-go', 'manifest.json', 'route.conf',
          'ui-build.json', 'settings.js', 'portal-index.html',
          'backup/settings.js', 'backup/portal-index.html',
-         'ui_adapter.py', 'prepare_install.py', 'portal_compatibility.py',
+         'ui_adapter.py', 'prepare_install.py', 'portal_compatibility.py', 'hiddify_handoff.py',
          'route.conf.template', 'panel-module.js', 'settings-panel.js', 'statistics-panel.js')
 OPTIONAL_FILES = ('frontend.js', 'backup/frontend.js', 'vpn-layout.js', 'vpn-client.js',
                   'backup/vpn-layout.js', 'backup/vpn-client.js')

@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import re
 from portal_compatibility import stock_portal, patch_portal
+import hiddify_handoff
 
 BASE = '/usr/lib/unifi/webapps/ROOT/app-unifi'
 PORTAL = '/usr/share/unifi-core/app/node_modules/@ubnt/unifi-portal/dist/local/index.html'
@@ -315,7 +316,7 @@ def patch11(originals, modules, files):
             'vpn-layout.js': (MARKER + layout).encode(), 'vpn-client.js': (MARKER + client).encode()}
 
 
-def discover(package, root, filesystem=Path('/')):
+def discover(package, root, filesystem=Path('/'), handoff=None):
     base = filesystem / BASE.lstrip('/')
     metadata = json.loads((base / 'manifest.json').read_text())
     prefetch = metadata.get('prefetch', [])
@@ -330,6 +331,9 @@ def discover(package, root, filesystem=Path('/')):
         targets.update({'vpn-layout.js': asset('settings-vpn-layout'), 'vpn-client.js': asset('settings-vpn-client')})
     targets['portal-index.html'] = PORTAL
     previous = json.loads((root / 'manifest.json').read_text()) if (root / 'manifest.json').is_file() else []
+    handoff = handoff or hiddify_handoff.for_install(root, filesystem)
+    if handoff and any(targets.get(source) != target for source, target in handoff['targets'].items()):
+        raise ValueError('Independent Hiddify UI does not match the active AWG asset targets')
     originals = {}
     for source, target in targets.items():
         current = (filesystem / target.lstrip('/')).read_bytes()
@@ -338,7 +342,11 @@ def discover(package, root, filesystem=Path('/')):
             current = (root / 'backup' / old['source']).read_bytes()
             if sha(current) != old['original']:
                 raise ValueError('Original backup is corrupted: ' + source)
-        if MARKER.encode() in current or (source.endswith('.js') and b'790001(e,t,i)' in current):
+        if handoff and source in handoff['originals']:
+            current = handoff['originals'][source]
+        if (MARKER.encode() in current or b'HIDDIFY-NATIVE-ADAPTER' in current
+                or b'data-hiddify-native=' in current
+                or source.endswith('.js') and re.search(rb'\b79000[1-4]\(', current)):
             raise ValueError('Original backup missing for installed patch: ' + source)
         originals[source] = current
     portal = originals['portal-index.html']
@@ -358,4 +366,9 @@ def discover(package, root, filesystem=Path('/')):
     patched['portal-index.html'] = patch_portal(originals['portal-index.html'])
     manifest = [{'target': targets[name], 'source': name, 'original': sha(data),
                  'allowed': [sha(data), sha(patched[name])]} for name, data in originals.items()]
+    if handoff:
+        for item in manifest:
+            published = handoff['published'].get(item['source'])
+            if published and published not in item['allowed']:
+                item['allowed'].append(published)
     return manifest, originals, patched
