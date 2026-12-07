@@ -22,11 +22,16 @@ jobs:
         run: |
           python3 -m compileall -q src/ui_adapter.py
           ( cd src && python3 -m unittest -v test_hiddify_extension )
+      - name: Checkout current Hiddify UniFi module without raw CDN caching
+        uses: actions/checkout@v5
+        with:
+          repository: iskyneon/hiddify-unifi
+          ref: main
+          path: hiddify_source
+          persist-credentials: false
       - name: Verify genuine Hiddify UniFi native React module
         run: |
-          curl -fsSL --retry 2 \
-            https://raw.githubusercontent.com/iskyneon/hiddify-unifi/main/web/native-panel.js \
-            -o /tmp/hiddify-native-panel.js
+          cp hiddify_source/web/native-panel.js /tmp/hiddify-native-panel.js
           node --check /tmp/hiddify-native-panel.js
           python3 - <<'PY'
           import hashlib,json,sys,tempfile
