@@ -178,10 +178,12 @@ def split_bindings(index):
     if bindings is not BINDINGS11:
         validate_contract(index, 368340, (), ('createElement=', 'useState=', 'useContext='))
         validate_contract(index, 186815, ('A2', 'gI', 'RR'), ('networkconf', '"_id"'))
-        # Network now inlines the native active-client limit instead of
-        # exporting Ch. Refuse a changed limit instead of silently guessing.
-        validate_contract(index, 135502, ('A',),
-                          ('SETTINGS_VPN_CLIENT_LIMIT_REACHED', 'values:{max:8}', 'F<8'))
+        # The native VPN client-limit warning is an unrelated UniFi UI
+        # component, not an import used by the Amnezia/Hiddify panel. Its
+        # webpack ID, markup and model-specific limit can change independently
+        # (UDR7, among others). The UniFi API remains authoritative for VPN
+        # client capacity; all modules actually imported by our panel are
+        # still validated above. Do not gate UI composition on module 135502.
     return bindings
 
 

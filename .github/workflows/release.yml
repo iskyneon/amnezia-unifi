@@ -2,7 +2,7 @@ name: Build and publish amnezia-unifi
 
 on:
   push:
-    branches: [main, 'release/0.5.2']
+    branches: [main, 'release/0.5.3']
     paths:
       - '.github/workflows/release.yml'
       - 'scripts/build_engines.sh'
@@ -84,7 +84,7 @@ jobs:
           for f in src/*.js; do node --check "$f"; done
           node --test scripts/test_pbr.js
           for f in install.sh src/*.sh; do sh -n "$f"; done
-          (cd src && python3 -m unittest -v test_hiddify_extension test_hiddify_handoff test_asset_selection test_compatibility test_control test_engine_identity test_failover test_recovery test_remote_access test_telemetry test_reconciliation)
+          (cd src && python3 -m unittest -v test_hiddify_extension test_hiddify_handoff test_udr7_ui test_asset_selection test_compatibility test_control test_engine_identity test_failover test_recovery test_remote_access test_telemetry test_reconciliation)
           sudo python3 src/test_dataplane.py
           python3 src/build.py
           cd src/dist
@@ -96,4 +96,4 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$RELEASE_SHA"
           git diff --exit-code HEAD
-          gh release create "v$VERSION" "src/dist/amnezia-unifi-v$VERSION.run" "src/dist/amnezia-unifi-v$VERSION-source.tar.gz" "src/dist/amnezia-unifi-v$VERSION.sha256" src/dist/install.sh src/bin/versions.json --target "$RELEASE_SHA" --title "Amnezia UniFi v$VERSION" --notes "Support installing Amnezia UniFi after an independent Hiddify UniFi installation. Verified native UI handoff preserves the Hiddify panel, existing connection data, native VPN identities and routing policies. Reuses the verified ARM64 engines and provenance from v0.5.1." --latest
+          gh release create "v$VERSION" "src/dist/amnezia-unifi-v$VERSION.run" "src/dist/amnezia-unifi-v$VERSION-source.tar.gz" "src/dist/amnezia-unifi-v$VERSION.sha256" src/dist/install.sh src/bin/versions.json --target "$RELEASE_SHA" --title "Amnezia UniFi v$VERSION" --notes "Fix UDR7 and model-specific Network builds: native UI composition no longer requires the unrelated module 135502 client-limit warning. Keep strict validation of imported React bindings, backups and routes. Hiddify connections and existing UniFi VPN/PBR objects remain untouched; ARM64 engines reused from v0.5.2." --latest
