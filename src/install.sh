@@ -3,7 +3,7 @@ set -eu
 HERE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=/data/awg-native
 . "$HERE/console.sh"
-ui_init install 0.5.2
+ui_init install 0.5.3
 AWG_INSTALL_SNAPSHOT=''
 
 install_exit() {
