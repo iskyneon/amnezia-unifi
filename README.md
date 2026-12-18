@@ -51,6 +51,7 @@ Tested reference combinations:
 | Gateway | UniFi OS | Network |
 | --- | --- | --- |
 | UCG Ultra | 5.1.33 | 10.6.101 |
+| UCG Ultra | 6.0.19 | 11.1.61 |
 | UDR 7 | 5.1.34 | 10.6.109 |
 | UDR 7 | 6.0.19 | 11.1.61 |
 | UDM | 5.1.33 | 10.6.101 |
